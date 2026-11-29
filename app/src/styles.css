@@ -427,3 +427,8 @@ main.haupt > .links { flex: 1; display: flex; flex-direction: column; gap: 1.2re
 body.tastatur-offen .seite { padding-bottom: calc(var(--tastatur-hoehe) + 1.5rem); }
 body.tastatur-offen .dialog-hintergrund { bottom: var(--tastatur-hoehe); align-items: flex-start; }
 body.tastatur-offen .login, body.tastatur-offen .leer { padding-bottom: var(--tastatur-hoehe); }
+/* Sprechblase an der Tonne in der Wochenansicht */
+.tonne-tipp { position: relative; display: inline-grid; place-items: center; padding: 0.15rem; border-radius: 0.5rem; cursor: help; -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+.tonne-tipp:focus-visible { outline: 2px solid var(--akzent); }
+.tipp-blase { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 20; background: var(--tipp); padding: 0.3rem 0.7rem; border-radius: 0.7rem; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(80, 50, 40, 0.2); pointer-events: none; }
+.tipp-blase::after { content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--tipp); }

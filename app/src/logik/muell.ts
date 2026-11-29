@@ -5,9 +5,9 @@ import { isoDatum, plusTage } from "./termine";
 export const MUELL: Record<MuellArt, { name: string; farbe: string; grund: string }> = {
   rest:   { name: "Restmüll",      farbe: "#5f5f5f", grund: "#ececec" },
   papier: { name: "Altpapier",     farbe: "#2f6db5", grund: "#dce9f8" },
-  bio:    { name: "Biotonne",      farbe: "#7a4a1e", grund: "#f1e2d3" },
+  bio:    { name: "Biotonne",      farbe: "#2f7a3a", grund: "#ddf2e3" },
   gelb:   { name: "Gelbe Tonne",   farbe: "#d9a800", grund: "#fff0b3" },
-  garten: { name: "Gartenabfälle", farbe: "#2f7a3a", grund: "#ddf2e3" },
+  garten: { name: "Gartenabfälle", farbe: "#7a4a1e", grund: "#f1e2d3" },
   sonst:  { name: "Abfuhr",        farbe: "#6b4e55", grund: "#f3e6dc" },
 };
 

@@ -61,6 +61,7 @@ export const beispielMuell: Muelltermin[] = [
   { id: "m2", datum: plusTage(h, 1), art: "bio", name: "Biotonne", rausgestellt: false },
   { id: "m3", datum: plusTage(h, 4), art: "papier", name: "Altpapier", rausgestellt: false },
   { id: "m4", datum: plusTage(h, 8), art: "rest", name: "Restmüll", rausgestellt: false },
+  { id: "m7", datum: plusTage(h, 4), art: "garten", name: "Gartenabfälle", rausgestellt: false },
   { id: "m5", datum: plusTage(h, 11), art: "gelb", name: "Gelbe Tonne", rausgestellt: false },
   { id: "m6", datum: plusTage(h, 11), art: "bio", name: "Biotonne", rausgestellt: false },
 ];

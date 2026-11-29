@@ -1,4 +1,5 @@
 // Müllabfuhr: kleines Tonnen-Symbol und der Hinweis oben („Morgen: Gelbe Tonne“).
+import React from "react";
 import type { MuellArt, Muelltermin } from "../typen";
 import { MUELL, muellHinweis } from "../logik/muell";
 
@@ -12,6 +13,35 @@ export function Tonne(props: { art: MuellArt; groesse?: number }) {
       <path d="M10 2.5h4" stroke={f} strokeWidth="2" strokeLinecap="round" />
       <path d="M10 12v6M14 12v6" stroke="#fff" strokeOpacity=".55" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
+  );
+}
+
+// Tonne mit Namen als Sprechblase: Maus drüber, antippen oder gedrückt halten.
+export function TonneMitTipp(props: { termin: Muelltermin; groesse?: number }) {
+  const [offen, setOffen] = React.useState(false);
+  const timer = React.useRef<number | undefined>(undefined);
+  const zeigen = (ms: number) => {
+    setOffen(true);
+    window.clearTimeout(timer.current);
+    if (ms) timer.current = window.setTimeout(() => setOffen(false), ms);
+  };
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <span
+      className="tonne-tipp"
+      role="img"
+      aria-label={props.termin.name}
+      tabIndex={0}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") zeigen(0); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setOffen(false); }}
+      onPointerDown={(e) => { if (e.pointerType !== "mouse") zeigen(2500); }}
+      onClick={(e) => { e.stopPropagation(); zeigen(2500); }}
+      onContextMenu={(e) => e.preventDefault()}
+      onFocus={() => zeigen(2500)}
+    >
+      <Tonne art={props.termin.art} groesse={props.groesse} />
+      {offen && <span className="tipp-blase" style={{ "--tipp": MUELL[props.termin.art].grund, color: MUELL[props.termin.art].farbe } as React.CSSProperties}>{props.termin.name}</span>}
+    </span>
   );
 }
 
