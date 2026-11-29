@@ -1,4 +1,5 @@
 import type { Wetter } from "../typen";
+import { WarnPille } from "./Warnungen";
 import { WetterSymbol } from "./WetterSymbol";
 
 export function Kopfzeile(props: { titel: string; jetzt: Date; wetter: Wetter | null; onWetter: () => void; onEinstellungen: () => void; onAbgleich: () => void; abgleichLaeuft: boolean; demo: boolean }) {
@@ -10,7 +11,11 @@ export function Kopfzeile(props: { titel: string; jetzt: Date; wetter: Wetter | 
     <header className="kopfzeile">
       <div>
         <h1 className="titel">{props.titel} <span className="herz" aria-hidden="true">♥</span></h1>
-        <p className="datum">{datum}{props.demo && <span className="demo-hinweis">Demo-Modus</span>}</p>
+        <div className="datum">
+          {datum}
+          {props.demo && <span className="demo-hinweis">Demo-Modus</span>}
+          {w?.warnungen && <WarnPille warnungen={w.warnungen} jetzt={props.jetzt} />}
+        </div>
       </div>
       <div className="kopf-rechts">
         {w && (

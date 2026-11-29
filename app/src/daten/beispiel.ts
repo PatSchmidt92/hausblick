@@ -78,9 +78,14 @@ export const beispielOel: Ablesung[] = [
 
 export const beispielWarnungen = [
   {
-    id: "w1", schwere: "minor" as const, ereignis: "GLÄTTE", titel: "Amtliche WARNUNG vor GLÄTTE",
-    text: "Es tritt leichte Glätte durch überfrierende Nässe auf.", hinweis: "Achtung auf Gehwegen und Straßen.",
-    ab: new Date(Date.now() + 5 * 3600e3).toISOString(), bis: new Date(Date.now() + 17 * 3600e3).toISOString(),
+    id: "w1", schwere: "moderate" as const, ereignis: "MARKANTE GLÄTTE", titel: "Amtliche WARNUNG vor MARKANTER GLÄTTE",
+    text: "Es tritt verbreitet Glätte durch überfrierende Nässe auf.", hinweis: "Achtung auf Gehwegen und Straßen.",
+    ab: new Date(Date.now() + 3 * 3600e3).toISOString(), bis: new Date(Date.now() + 15 * 3600e3).toISOString(),
+  },
+  {
+    id: "w2", schwere: "minor" as const, ereignis: "FROST", titel: "Amtliche WARNUNG vor FROST",
+    text: "Es tritt leichter Frost um -3 °C auf.", hinweis: null,
+    ab: new Date(Date.now() + 1 * 3600e3).toISOString(), bis: new Date(Date.now() + 17 * 3600e3).toISOString(),
   },
 ];
 
