@@ -19,7 +19,12 @@ const zeit = (iso: string) => {
   return `${tag} ${d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`;
 };
 
-const ereignisText = (e: string) => e.charAt(0) + e.slice(1).toLowerCase();
+// "MARKANTE GLÄTTE" → "Markante Glätte"; kurz: "Glätte" (die Stufe zeigt schon die Farbe)
+const KLEIN = new Set(["und", "durch", "mit", "vor", "in"]);
+const ereignisText = (e: string) =>
+  e.toLowerCase().split(" ").map((w) => (KLEIN.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+const kurzName = (e: string) =>
+  ereignisText(e.replace(/^((markante?s?|starke[rs]?|leichte[rs]?|extreme?s?|schwere?s?|ergiebige[rs]?|unwetter|gebietsweise)\s+)+/i, ""));
 
 // Nur was jetzt gilt oder in den nächsten 24 Stunden beginnt, die schwerste zuerst
 export function aktuelleWarnungen(liste: Warnung[] | undefined, jetzt: Date) {
@@ -29,35 +34,36 @@ export function aktuelleWarnungen(liste: Warnung[] | undefined, jetzt: Date) {
     .sort((a, b) => RANG[b.schwere] - RANG[a.schwere] || a.ab.localeCompare(b.ab));
 }
 
-export function WarnBand(props: { warnungen: Warnung[]; jetzt: Date }) {
-  const [offen, setOffen] = React.useState<Warnung | null>(null);
+// Kleine Pille in der Kopfzeile: alle aktuellen Warnungen zusammengefasst, Farbe = schwerste Stufe.
+// Antippen zeigt alle Warnungen mit Text.
+export function WarnPille(props: { warnungen: Warnung[]; jetzt: Date }) {
+  const [offen, setOffen] = React.useState(false);
   const liste = aktuelleWarnungen(props.warnungen, props.jetzt);
   if (!liste.length) return null;
+  const namen = [...new Set(liste.map((w) => kurzName(w.ereignis)))];
+  const ab = liste.map((w) => w.ab).sort()[0];
+  const bisListe = liste.map((w) => w.bis).filter((b): b is string => !!b).sort();
+  const bis = bisListe[bisListe.length - 1];
+  const laeuft = new Date(ab).getTime() <= props.jetzt.getTime();
   return (
     <>
-      <div className="warn-liste">
-        {liste.map((w) => {
-          const laeuft = new Date(w.ab).getTime() <= props.jetzt.getTime();
-          return (
-            <button key={w.id} className={"warn-band " + STUFE[w.schwere].klasse} onClick={() => setOffen(w)}>
-              <span className="warn-zeichen" aria-hidden="true">⚠</span>
-              <span className="warn-text">
-                <b>{ereignisText(w.ereignis)}</b>
-                <small>{laeuft ? "jetzt" : "ab " + zeit(w.ab)}{w.bis ? " bis " + zeit(w.bis) : ""}</small>
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
-          );
-        })}
-      </div>
+      <button className={"warn-pille " + STUFE[liste[0].schwere].klasse} onClick={() => setOffen(true)} aria-label={"Wetterwarnung: " + namen.join(", ")}>
+        <span className="warn-zeichen" aria-hidden="true">⚠</span>
+        <span>
+          <b>{namen.join(" · ")}</b>
+          <small>{laeuft ? "jetzt" : "ab " + zeit(ab)}{bis ? " bis " + zeit(bis) : ""}</small>
+        </span>
+      </button>
       {offen && (
-        <Dialog titel={STUFE[offen.schwere].name} unterzeile="Deutscher Wetterdienst" onSchliessen={() => setOffen(null)}>
-          <div className="warn-details">
-            <h3>{offen.titel}</h3>
-            <p className="leise">{"Ab " + zeit(offen.ab)}{offen.bis ? " bis " + zeit(offen.bis) : ""}</p>
-            <p>{offen.text}</p>
-            {offen.hinweis && <p className="warn-hinweis">{offen.hinweis}</p>}
-          </div>
+        <Dialog titel={liste.length > 1 ? "Wetterwarnungen" : STUFE[liste[0].schwere].name} unterzeile="Deutscher Wetterdienst" onSchliessen={() => setOffen(false)}>
+          {liste.map((w) => (
+            <div key={w.id} className={"warn-details " + STUFE[w.schwere].klasse}>
+              <h3>{ereignisText(w.ereignis)} <small>· {STUFE[w.schwere].name}</small></h3>
+              <p className="leise">{"Ab " + zeit(w.ab)}{w.bis ? " bis " + zeit(w.bis) : ""}</p>
+              <p>{w.text}</p>
+              {w.hinweis && <p className="warn-hinweis">{w.hinweis}</p>}
+            </div>
+          ))}
         </Dialog>
       )}
     </>

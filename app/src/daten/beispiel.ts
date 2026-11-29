@@ -71,16 +71,21 @@ export const beispielZettel: Zettel[] = [
   { id: "z3", text: "Maus hat heute toll gegessen 🥦", person: "maus", bis: h, created_at: "2026-01-01T10:00:00Z" },
 ];
 
-// Öl: alle zwei Wochen abgelesen, Anfang Oktober getankt
+// Öl: eine lange Lücke (Januar bis Oktober), dann öfter abgelesen
 export const beispielOel: Ablesung[] = [
-  [-75, 38], [-61, 35], [-55, 140], [-40, 137], [-26, 131], [-12, 124], [0, 117],
+  [-332, 102], [-32, 50], [-18, 46], [0, 41],
 ].map(([tage, cm], i) => ({ id: "o" + i, datum: plusTage(h, tage), cm }));
 
 export const beispielWarnungen = [
   {
-    id: "w1", schwere: "minor" as const, ereignis: "GLÄTTE", titel: "Amtliche WARNUNG vor GLÄTTE",
-    text: "Es tritt leichte Glätte durch überfrierende Nässe auf.", hinweis: "Achtung auf Gehwegen und Straßen.",
-    ab: new Date(Date.now() + 5 * 3600e3).toISOString(), bis: new Date(Date.now() + 17 * 3600e3).toISOString(),
+    id: "w1", schwere: "moderate" as const, ereignis: "MARKANTE GLÄTTE", titel: "Amtliche WARNUNG vor MARKANTER GLÄTTE",
+    text: "Es tritt verbreitet Glätte durch überfrierende Nässe auf.", hinweis: "Achtung auf Gehwegen und Straßen.",
+    ab: new Date(Date.now() + 3 * 3600e3).toISOString(), bis: new Date(Date.now() + 15 * 3600e3).toISOString(),
+  },
+  {
+    id: "w2", schwere: "minor" as const, ereignis: "FROST", titel: "Amtliche WARNUNG vor FROST",
+    text: "Es tritt leichter Frost um -3 °C auf.", hinweis: null,
+    ab: new Date(Date.now() + 1 * 3600e3).toISOString(), bis: new Date(Date.now() + 17 * 3600e3).toISOString(),
   },
 ];
 

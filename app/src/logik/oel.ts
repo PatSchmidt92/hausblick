@@ -25,14 +25,26 @@ export const gradtag = (mittel: number) => (mittel < HEIZGRENZE ? RAUM - mittel 
 
 export type Wetterdaten = { werte: Tagestemp[]; klima: Klimatag[] };
 
+// Grundlast schätzen – was die Heizung auch im Sommer verbraucht:
+//  - Warmwasser: ~35 l je Person und Tag, von 10 auf 60 °C erwärmt ≈ 2 kWh
+//  - Speicherverluste (älterer Warmwasserspeicher) ≈ 1,5 kWh am Tag
+//  - Zirkulation: ~0,2 kWh je Stunde Pumpenlaufzeit (Wärmeverlust der Leitungen)
+// Heizöl hat ~10 kWh je Liter; ein Ölkessel schafft im Sommerbetrieb nur ~65 %.
+export const KWH_PERSON = 2, KWH_SPEICHER = 1.5, KWH_ZIRK_STUNDE = 0.2, KWH_LITER = 10, SOMMER_WIRKUNGSGRAD = 0.65;
+export function grundlastSchaetzen(personen: number, zirkulationStunden: number): number {
+  const kwh = personen * KWH_PERSON + KWH_SPEICHER + zirkulationStunden * KWH_ZIRK_STUNDE;
+  return kwh / (KWH_LITER * SOMMER_WIRKUNGSGRAD);
+}
+
 export type Auswertung = {
   aktuell: { datum: string; cm: number; liter: number } | null;
-  proTag: number | null;            // Liter pro Tag (letzte ~90 Tage, ohne Tankfüllungen)
+  proTag: number | null;            // Liter pro Tag, Durchschnitt der letzten 30 Tage
   reichtBis: string | null;         // Datum, an dem die Reserve erreicht wird
   tageBisReserve: number | null;
   modell: "wetter" | "einfach" | null;
   proGradtag: number | null;        // Liter je Gradtag (nur Wetter-Modell)
   grundlast: number | null;         // Liter pro Tag unabhängig vom Wetter
+  grundlastQuelle: "eingetragen" | "ablesungen" | "geschaetzt" | null;
   naechste30: number | null;        // erwarteter Verbrauch der nächsten 30 Tage
   monate: { monat: string; liter: number }[];
   liste: (Ablesung & { liter: number; diff: number | null; getankt: boolean })[];
@@ -60,48 +72,81 @@ export function auswerten(ablesungen: Ablesung[], tank: Tank, wetter?: Wetterdat
   const tempAm = (d: string) => temp.get(d) ?? normal.get(d.slice(5)) ?? (d.slice(5) === "02-29" ? normal.get("02-28") : undefined);
 
   // Abschnitte zwischen zwei Ablesungen ohne Tanken
-  type Abschnitt = { tage: number; liter: number; gt: number | null; ende: string };
+  type Abschnitt = { start: string; tage: number; liter: number; gt: number | null; ende: string };
   const abschnitte: Abschnitt[] = [];
-  const monate = new Map<string, number>();
   for (let i = 1; i < liste.length; i++) {
     const a = liste[i - 1], b = liste[i];
     const tage = tageZwischen(a.datum, b.datum);
     if (tage <= 0 || b.getankt) continue;
     const weg = Math.max(0, a.liter - b.liter);
-    monate.set(b.datum.slice(0, 7), (monate.get(b.datum.slice(0, 7)) ?? 0) + weg);
     let gt: number | null = 0;
     for (let k = 1; k <= tage; k++) {
       const t = tempAm(plusTage(a.datum, k));
       if (t == null) { gt = null; break; }
       gt += gradtag(t);
     }
-    abschnitte.push({ tage, liter: weg, gt, ende: b.datum });
+    abschnitte.push({ start: a.datum, tage, liter: weg, gt, ende: b.datum });
   }
 
-  // Einfacher Durchschnitt der letzten 90 Tage
-  const grenze90 = letzte ? plusTage(letzte.datum, -90) : "";
-  const kurz = abschnitte.filter((x) => x.ende > grenze90);
-  const tageSumme = kurz.reduce((s, x) => s + x.tage, 0);
-  const proTag = tageSumme >= 3 ? kurz.reduce((s, x) => s + x.liter, 0) / tageSumme : null;
-
   // Wetter-Modell: Liter = Grundlast × Tage + Kennwert × Gradtage (letzte 365 Tage)
+  //
+  // Grundlast: selbst eingetragen > aus den Ablesungen (nur wenn stabil) > geschätzt.
+  // „Stabil“ heißt: Verschiebt man eine Ablesung um ±½ cm, ändert sich die
+  // berechnete Grundlast um weniger als 0,5 l/Tag. Sonst ist sie Zufall.
   let proGradtag: number | null = null, grundlast: number | null = null;
+  let grundlastQuelle: Auswertung["grundlastQuelle"] = null;
   const grenze365 = letzte ? plusTage(letzte.datum, -365) : "";
   const passend = abschnitte.filter((x) => x.gt != null && x.ende > grenze365) as (Abschnitt & { gt: number })[];
   if (passend.length && passend.some((x) => x.gt > 0)) {
-    let dd = 0, dg = 0, gg = 0, dv = 0, gv = 0;
-    for (const x of passend) { dd += x.tage * x.tage; dg += x.tage * x.gt; gg += x.gt * x.gt; dv += x.tage * x.liter; gv += x.gt * x.liter; }
-    const det = dd * gg - dg * dg;
-    if (passend.length >= 4 && Math.abs(det) > 1e-9) {
-      grundlast = (dv * gg - gv * dg) / det;
-      proGradtag = (dd * gv - dg * dv) / det;
+    const literProCm = tank.liter / tank.cm; // grob, reicht für den Test
+    const loesen = (liter: number[]) => {
+      let dd = 0, dg = 0, gg = 0, dv = 0, gv = 0;
+      passend.forEach((x, i) => { dd += x.tage * x.tage; dg += x.tage * x.gt; gg += x.gt * x.gt; dv += x.tage * liter[i]; gv += x.gt * liter[i]; });
+      const det = dd * gg - dg * dg;
+      if (passend.length < 2 || Math.abs(det) < 1e-9) return null;
+      return { a: (dv * gg - gv * dg) / det, k: (dd * gv - dg * dv) / det };
+    };
+    const basis = passend.map((x) => x.liter);
+    const fit = loesen(basis);
+    let stabil = false;
+    if (fit && fit.a > 0 && fit.k > 0) {
+      const varianten = passend.flatMap((_, i) => [-0.5, 0.5].map((cm) => loesen(basis.map((l, j) => (j === i ? l + cm * literProCm : l)))));
+      const as = varianten.filter((v) => v != null).map((v) => v!.a);
+      stabil = as.length > 0 && Math.max(...as) - Math.min(...as) < 0.5;
     }
-    // Zu wenig Daten oder unplausibel → ohne Grundlast rechnen
-    if (grundlast == null || proGradtag == null || grundlast < 0 || proGradtag <= 0) {
-      grundlast = 0;
-      proGradtag = gv / gg;
-    }
+    if (tank.grundlast != null && tank.grundlast >= 0 && !Number.isNaN(tank.grundlast)) { grundlast = tank.grundlast; grundlastQuelle = "eingetragen"; }
+    else if (stabil && fit) { grundlast = fit.a; grundlastQuelle = "ablesungen"; }
+    else { grundlast = grundlastSchaetzen(tank.personen ?? 4, tank.zirkulation ?? 6); grundlastQuelle = "geschaetzt"; }
+
+    // Kennwert bei feststehender Grundlast: was übrig bleibt, verteilt auf die Gradtage
+    let zaehler = 0, nenner = 0;
+    for (const x of passend) { zaehler += x.gt * Math.max(0, x.liter - grundlast * x.tage); nenner += x.gt * x.gt; }
+    proGradtag = nenner > 0 ? zaehler / nenner : null;
+    if (proGradtag != null && proGradtag <= 0) proGradtag = null;
   }
+
+  // Verbrauch pro Monat: Jeden Abschnitt auf seine Tage verteilen – nach Wetter
+  // (Grundlast + Kennwert × Gradtag), ohne Temperaturen gleichmäßig. So landet
+  // ein langer Abschnitt (z. B. Januar bis Oktober) nicht komplett im letzten Monat.
+  const monate = new Map<string, number>();
+  const proTagVerteilt = new Map<string, number>();
+  for (const x of abschnitte) {
+    const tage = [...Array(x.tage)].map((_, k) => plusTage(x.start, k + 1));
+    const gewicht = tage.map((d) => {
+      const t = tempAm(d);
+      return proGradtag != null && t != null ? (grundlast ?? 0) + proGradtag * gradtag(t) : 1;
+    });
+    const summe = gewicht.reduce((s, g) => s + g, 0) || 1;
+    tage.forEach((d, k) => {
+      const l = (x.liter * gewicht[k]) / summe;
+      monate.set(d.slice(0, 7), (monate.get(d.slice(0, 7)) ?? 0) + l);
+      proTagVerteilt.set(d, l);
+    });
+  }
+
+  // „Verbrauch zuletzt“: Durchschnitt der letzten 30 Tage vor der neuesten Ablesung
+  const letzte30 = letzte ? [...Array(30)].map((_, k) => plusTage(letzte.datum, -k)).filter((d) => proTagVerteilt.has(d)) : [];
+  const proTag = letzte30.length >= 3 ? letzte30.reduce((s, d) => s + proTagVerteilt.get(d)!, 0) / letzte30.length : null;
 
   let reichtBis: string | null = null, tageBisReserve: number | null = null, naechste30: number | null = null;
   let modell: Auswertung["modell"] = null;
@@ -127,8 +172,8 @@ export function auswerten(ablesungen: Ablesung[], tank: Tank, wetter?: Wetterdat
   }
 
   return {
-    aktuell, proTag, reichtBis, tageBisReserve, modell, proGradtag, grundlast, naechste30,
+    aktuell, proTag, reichtBis, tageBisReserve, modell, proGradtag, grundlast, grundlastQuelle, naechste30,
     liste: liste.reverse(),
-    monate: [...monate.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-6).map(([monat, liter]) => ({ monat, liter })),
+    monate: [...monate.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-12).map(([monat, liter]) => ({ monat, liter })),
   };
 }

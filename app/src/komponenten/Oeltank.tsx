@@ -1,7 +1,7 @@
 // Öltank-Buch: Füllstand in cm eintragen → Liter, Verbrauch, wann nachbestellen.
 import React from "react";
 import type { Ablesung, Tank } from "../typen";
-import { auswerten, type Wetterdaten } from "../logik/oel";
+import { auswerten, grundlastSchaetzen, type Wetterdaten } from "../logik/oel";
 import { isoDatum } from "../logik/termine";
 
 const zahl = (n: number, stellen = 0) => n.toLocaleString("de-DE", { maximumFractionDigits: stellen, minimumFractionDigits: stellen });
@@ -61,7 +61,12 @@ export function Oeltank(props: {
               )}
               {a.proTag != null && <span className="leise">Verbrauch zuletzt: ~{zahl(a.proTag, 1)} l/Tag · ~{zahl(a.proTag * 30.4)} l/Monat</span>}
               {a.modell === "wetter" && a.proGradtag != null && (
-                <span className="leise oel-kennwert">Euer Haus braucht ~{zahl(a.proGradtag, 2)} l je Gradtag{a.grundlast ? ` + ~${zahl(a.grundlast, 1)} l/Tag Grundlast` : ""}</span>
+                <span className="leise oel-kennwert">
+                  Euer Haus braucht ~{zahl(a.proGradtag, 2)} l je Gradtag + ~{zahl(a.grundlast ?? 0, 1)} l/Tag Grundlast
+                  {a.grundlastQuelle === "geschaetzt" && ` (geschätzt: ${props.tank.personen} Personen, ${props.tank.zirkulation} h Zirkulation)`}
+                  {a.grundlastQuelle === "ablesungen" && " (aus euren Ablesungen)"}
+                  {a.grundlastQuelle === "eingetragen" && " (selbst eingetragen)"}
+                </span>
               )}
               {a.modell === "einfach" && <span className="leise oel-kennwert">Prognose ohne Wetter – die Außentemperaturen kommen vom Hausserver.</span>}
             </>
@@ -136,6 +141,12 @@ function TankEinstellungen(props: { tank: Tank; speichern: (t: Tank) => Promise<
         <label className="feld"><span>Inhalt voll (Liter)</span><input type="number" min={100} value={t.liter} onChange={(e) => setT({ ...t, liter: Number(e.target.value) })} /></label>
         <label className="feld"><span>Höhe voll (cm)</span><input type="number" min={10} value={t.cm} onChange={(e) => setT({ ...t, cm: Number(e.target.value) })} /></label>
         <label className="feld"><span>Nachbestellen ab (Liter)</span><input type="number" min={0} value={t.reserve} onChange={(e) => setT({ ...t, reserve: Number(e.target.value) })} /></label>
+        <label className="feld"><span>Personen im Haushalt (Warmwasser)</span><input type="number" min={1} max={12} value={t.personen} onChange={(e) => setT({ ...t, personen: Number(e.target.value) })} /></label>
+        <label className="feld"><span>Zirkulationspumpe (Stunden/Tag)</span><input type="number" min={0} max={24} step="0.5" value={t.zirkulation} onChange={(e) => setT({ ...t, zirkulation: Number(e.target.value) })} /></label>
+        <label className="feld"><span>Grundlast selbst festlegen (l/Tag, leer = automatisch)</span>
+          <input type="number" min={0} step="0.1" value={t.grundlast ?? ""} placeholder={`automatisch, geschätzt ~${zahl(grundlastSchaetzen(t.personen, t.zirkulation), 1)}`}
+            onChange={(e) => setT({ ...t, grundlast: e.target.value === "" ? null : Number(e.target.value) })} />
+        </label>
         <label className="feld"><span>Tankform</span>
           <select value={t.form} onChange={(e) => setT({ ...t, form: e.target.value as Tank["form"] })}>
             <option value="rechteck">Eckig (Batterie-/Kunststofftank)</option>
@@ -143,7 +154,8 @@ function TankEinstellungen(props: { tank: Tank; speichern: (t: Tank) => Promise<
           </select>
         </label>
       </div>
-      <p className="leise">Bei eckigen Tanks ist halbe Höhe = halbe Menge. Beim liegenden Zylinder rechnet die App die Rundung mit ein.</p>
+      <p className="leise">Bei eckigen Tanks ist halbe Höhe = halbe Menge. Beim liegenden Zylinder rechnet die App die Rundung mit ein.
+        Die Grundlast (Warmwasser, Speicher, Zirkulation) schätzt die App aus Personen und Pumpenlaufzeit, bis eure Ablesungen sie zuverlässig zeigen.</p>
       <div className="dialog-fuss">
         {meldung && <span className="leise">{meldung}</span>}
         <button type="submit" className="knopf haupt">Speichern</button>

@@ -123,7 +123,12 @@ export type Zettel = { id: string; text: string; person: Person; bis: string | n
 
 // Öltank
 export type Ablesung = { id: string; datum: string; cm: number; created_at?: string };
-export type Tank = { liter: number; cm: number; form: "rechteck" | "zylinder"; reserve: number };
+export type Tank = {
+  liter: number; cm: number; form: "rechteck" | "zylinder"; reserve: number;
+  // für die Schätzung der Grundlast (Warmwasser, Speicher, Zirkulation)
+  personen: number; zirkulation: number; // Stunden pro Tag
+  grundlast: number | null;              // selbst eingetragen (l/Tag), sonst null
+};
 
 // Nachtmodus fürs Flur-Display (Uhrzeiten "HH:MM")
 // modus "sonne": gedimmt ab Sonnenuntergang + versatz Minuten (und morgens bis Sonnenaufgang)

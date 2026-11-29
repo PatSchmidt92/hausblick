@@ -4,7 +4,6 @@ import { demoModus, supabase } from "./daten/supabase";
 import { useAbgleich, useEinkauf, useEinstellungen, useJetzt, useMuell, useOeltank, usePinnwand, useTemperaturen, useTermine, useVorraete, useWetter } from "./hooks/daten";
 import { auswerten } from "./logik/oel";
 import { MuellBand } from "./komponenten/Muell";
-import { WarnBand } from "./komponenten/Warnungen";
 import { Pinnwand } from "./komponenten/Pinnwand";
 import { Oeltank } from "./komponenten/Oeltank";
 import { Nachtbild, useNachtmodus } from "./komponenten/Nachtmodus";
@@ -70,32 +69,42 @@ function Hauptseite() {
   const pinn = <Pinnwand liste={pinnwand.liste} anheften={pinnwand.anheften} abhaengen={pinnwand.abhaengen} kompakt={!handy} />;
   const oeltank = <Oeltank liste={oel.liste} tank={einstellungen.tank} wetter={temperaturen} eintragen={oel.eintragen} loeschen={oel.loeschen} tankSpeichern={(tank) => einstellungen.teilSpeichern({ tank })} />;
   const oelKurz = oelStand.aktuell ? { liter: oelStand.aktuell.liter, reichtBis: oelStand.reichtBis, knapp: oelStand.tageBisReserve != null && oelStand.tageBisReserve < 45 } : null;
-  const fehler = abgleich.fehler ?? terminFehler ?? einkauf.fehler ?? vorraete.fehler ?? muell.fehler ?? pinnwand.fehler ?? oel.fehler;
+  const fehlerText = abgleich.fehler ?? terminFehler ?? einkauf.fehler ?? vorraete.fehler ?? muell.fehler ?? pinnwand.fehler ?? oel.fehler;
+  const baender = (
+    <>
+      <MuellBand liste={muell.liste} jetzt={jetzt} onRaus={muell.rausgestellt} />
+      {fehlerText && <div className="hinweis-band">{fehlerText === abgleich.fehler ? fehlerText : "Verbindungsproblem: " + fehlerText}</div>}
+    </>
+  );
 
   return (
     <PersonenAnbieter namen={einstellungen.namen}>
     <div className={"seite" + (handy ? " handy" : "")}>
-      <Kopfzeile titel={einstellungen.titel} jetzt={jetzt} wetter={wetter} onWetter={() => setFenster("wetter")} onEinstellungen={() => setFenster("einstellungen")} onAbgleich={abgleich.starten} abgleichLaeuft={abgleich.laeuft} demo={demoModus} />
-      <WarnBand warnungen={wetter?.warnungen ?? []} jetzt={jetzt} />
-      <MuellBand liste={muell.liste} jetzt={jetzt} onRaus={muell.rausgestellt} />
-      {fehler && <div className="hinweis-band">{fehler === abgleich.fehler ? fehler : "Verbindungsproblem: " + fehler}</div>}
-
       {handy ? (
-        <main className="handy-inhalt">
-          {reiter === "woche" && woche}
-          {reiter === "pinnwand" && pinn}
-          {reiter === "einkauf" && liste}
-          {reiter === "vorraete" && <section className="karte"><h2 className="kachel-titel">Vorräte</h2><Vorraete liste={vorraete.liste} aendern={vorraete.aendern} speichern={vorraete.speichern} loeschen={vorraete.loeschen} /></section>}
-          {reiter === "heizung" && (
-            <>
-              <section className="karte"><h2 className="kachel-titel">Öltank</h2>{oeltank}</section>
-              <Heizung />
-            </>
-          )}
-        </main>
+        <>
+          <Kopfzeile titel={einstellungen.titel} jetzt={jetzt} wetter={wetter} onWetter={() => setFenster("wetter")} onEinstellungen={() => setFenster("einstellungen")} onAbgleich={abgleich.starten} abgleichLaeuft={abgleich.laeuft} demo={demoModus} />
+          {baender}
+          <main className="handy-inhalt">
+            {reiter === "woche" && woche}
+            {reiter === "pinnwand" && pinn}
+            {reiter === "einkauf" && liste}
+            {reiter === "vorraete" && <section className="karte"><h2 className="kachel-titel">Vorräte</h2><Vorraete liste={vorraete.liste} aendern={vorraete.aendern} speichern={vorraete.speichern} loeschen={vorraete.loeschen} /></section>}
+            {reiter === "heizung" && (
+              <>
+                <section className="karte"><h2 className="kachel-titel">Öltank</h2>{oeltank}</section>
+                <Heizung />
+              </>
+            )}
+          </main>
+        </>
       ) : (
+        // Display/PC: links Kopfzeile + Woche, rechts die Seitenleiste über die volle Höhe
         <main className="haupt">
-          {woche}
+          <div className="links">
+            <Kopfzeile titel={einstellungen.titel} jetzt={jetzt} wetter={wetter} onWetter={() => setFenster("wetter")} onEinstellungen={() => setFenster("einstellungen")} onAbgleich={abgleich.starten} abgleichLaeuft={abgleich.laeuft} demo={demoModus} />
+            {baender}
+            {woche}
+          </div>
           <aside className="seitenleiste">
             <ZuhauseKachel onOeffnen={() => setFenster("heizung")} oel={oelKurz} onOel={() => setFenster("oel")} />
             {pinn}

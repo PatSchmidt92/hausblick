@@ -321,18 +321,20 @@ main.haupt { display: flex; gap: 1.4rem; flex: 1; align-items: stretch; }
 .oel-zeile-kachel.knapp { background: var(--err-soft); color: var(--err); }
 
 /* ---------- Bänder oben: Wetterwarnung, Müll ---------- */
-.warn-liste { display: flex; flex-direction: column; gap: 0.5rem; }
-.warn-band { display: flex; align-items: center; gap: 0.8rem; width: 100%; border: 0; border-radius: 1.1rem; padding: 0.6rem 1.1rem; text-align: left; cursor: pointer; font-size: 1.05rem; }
-.warn-band .warn-text { flex: 1; display: flex; flex-wrap: wrap; gap: 0 0.8rem; align-items: baseline; }
-.warn-band b { font-family: "Fredoka", sans-serif; font-size: 1.25rem; font-weight: 600; }
-.warn-zeichen { font-size: 1.5rem; }
+.warn-pille { display: inline-flex; align-items: center; gap: 0.5rem; border: 0; border-radius: 999px; padding: 0.2rem 1rem 0.2rem 0.7rem; min-height: 44px; box-shadow: var(--schatten); cursor: pointer; text-align: left; font-family: "Nunito", sans-serif; }
+.warn-pille > span:last-child { display: flex; flex-direction: column; line-height: 1.2; }
+.warn-pille b { font-family: "Fredoka", sans-serif; font-size: 1.05rem; font-weight: 600; }
+.warn-pille small { font-weight: 700; font-size: 0.75rem; opacity: 0.85; }
+.warn-zeichen { font-size: 1.2rem; }
 .w-gelb { background: #fff3b8; color: #6e5400; }
 .w-orange { background: #ffd9a8; color: #8a4300; }
 .w-rot { background: #ffc9c2; color: #8f1d12; }
 .w-lila { background: #e9d2f5; color: #5b1a7a; }
+.warn-details { border-radius: 1.2rem; padding: 0.9rem 1.1rem; }
+.warn-details small { font-family: "Nunito", sans-serif; font-size: 0.85rem; font-weight: 700; }
 .warn-details h3 { margin-bottom: 0.3rem; }
 .warn-details p { margin: 0.6rem 0 0; }
-.warn-hinweis { background: var(--karte-warm); border-radius: 1rem; padding: 0.7rem 1rem; font-weight: 700; }
+.warn-hinweis { background: rgba(255, 255, 255, 0.6); border-radius: 1rem; padding: 0.7rem 1rem; font-weight: 700; }
 
 .muell-band { display: flex; align-items: center; gap: 1rem; background: #fff; border: 3px solid #f2c94c; border-radius: 1.2rem; padding: 0.6rem 0.8rem 0.6rem 1.1rem; box-shadow: var(--schatten); }
 .muell-band-tonnen { display: flex; gap: 0.2rem; }
@@ -389,3 +391,22 @@ main.haupt { display: flex; gap: 1.4rem; flex: 1; align-items: stretch; }
 .woche-navi .knopf.klein.leise { font-size: 1.05rem; min-width: 0; }
 .oel-tankzeile { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
 .oel-kennwert { font-size: 0.85rem; }
+
+/* Display/PC: Seitenleiste reicht bis ganz nach oben, Kopfzeile nur über der Woche */
+main.haupt > .links { flex: 1; display: flex; flex-direction: column; gap: 1.2rem; }
+.seite:not(.handy) .seitenleiste { padding-top: 1.4rem; }
+.handy .warn-pille { min-height: 40px; }
+/* Auf dem Flur-Display (1280 px breit) ist die linke Spalte schmaler – Kopfzeile etwas kompakter */
+@media (max-width: 1500px) {
+  .seite:not(.handy) .uhr { font-size: 3.6rem; }
+  .seite:not(.handy) .titel { font-size: 2.4rem; }
+  .seite:not(.handy) .datum { font-size: 1.25rem; }
+  .seite:not(.handy) .kopf-rechts { gap: 0.6rem; }
+  .seite:not(.handy) .zahnrad { width: 48px; height: 48px; }
+  .seite:not(.handy) .wetter-pille { min-height: 56px; padding: 0.2rem 1rem 0.2rem 0.6rem; }
+}
+/* Kopfzeile über der Woche: links Titel/Datum/Warnung (darf umbrechen), rechts Wetter + Uhr + Knöpfe in einer Reihe */
+.seite:not(.handy) .kopfzeile { flex-wrap: nowrap; align-items: center; }
+.seite:not(.handy) .kopfzeile > div:first-child { flex: 1 1 auto; }
+.seite:not(.handy) .kopf-rechts { flex: none; flex-wrap: nowrap; }
+.datum .warn-pille { font-size: 1rem; }
