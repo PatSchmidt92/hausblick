@@ -171,6 +171,9 @@ Heizlog und der Hausserver reden intern über `localhost` bzw. `127.0.0.1` mitei
 
 ## Gut zu wissen
 
+- **Müllkalender:** Die .ics-Datei vom Landkreis unter ⚙ → Müllkalender hochladen (enthält die Adresse – deshalb nicht im Repository). Ab 15 Uhr erscheint der Hinweis für morgen, bis 9 Uhr für heute.
+- **Pinnwand, Öltank, Wetterwarnungen, Nachtmodus:** Tabellen und Spalten dafür legt `supabase/update-pinnwand-muell-oel.sql` an. Außentemperaturen (für die Öl-Prognose nach Gradtagen) und Sonnenzeiten holt der Hausserver alle 6 Stunden von Open-Meteo, Warnungen alle 15 Minuten von Bright Sky.
+
 - **Jetzt abgleichen (↻ oben rechts):** Die App legt eine Zeile in `abgleich` an, der Hausserver schaut alle 3 Sekunden nach (`hausserver/src/abgleich.ts`), überträgt offene Änderungen, holt Kalender und Wetter neu und meldet das Ergebnis zurück. Für bestehende Projekte einmal `supabase/update-abgleich.sql` ausführen.
 
 - **Farben pro Person** kommen aus den Infomaniak-Kalendern: Die Namen in `hausserver/.env` (`KALENDER_PAPA` usw.) müssen genau so heißen wie eure Kalender. Der Hausserver schreibt beim Start ins Log, welche er gefunden hat.
