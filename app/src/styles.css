@@ -387,3 +387,5 @@ main.haupt { display: flex; gap: 1.4rem; flex: 1; align-items: stretch; }
 .nacht-muell svg { opacity: 0.6; }
 .nacht-tipp { font-size: 0.9rem; color: #2e2729; }
 .woche-navi .knopf.klein.leise { font-size: 1.05rem; min-width: 0; }
+.oel-tankzeile { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+.oel-kennwert { font-size: 0.85rem; }

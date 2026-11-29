@@ -1,7 +1,7 @@
 import React from "react";
 import type { Session } from "@supabase/supabase-js";
 import { demoModus, supabase } from "./daten/supabase";
-import { useAbgleich, useEinkauf, useEinstellungen, useJetzt, useMuell, useOeltank, usePinnwand, useTermine, useVorraete, useWetter } from "./hooks/daten";
+import { useAbgleich, useEinkauf, useEinstellungen, useJetzt, useMuell, useOeltank, usePinnwand, useTemperaturen, useTermine, useVorraete, useWetter } from "./hooks/daten";
 import { auswerten } from "./logik/oel";
 import { MuellBand } from "./komponenten/Muell";
 import { WarnBand } from "./komponenten/Warnungen";
@@ -52,8 +52,9 @@ function Hauptseite() {
   const muell = useMuell();
   const pinnwand = usePinnwand();
   const oel = useOeltank();
-  const oelStand = auswerten(oel.liste, einstellungen.tank);
-  const nacht = useNachtmodus(jetzt, einstellungen.nacht);
+  const temperaturen = useTemperaturen();
+  const oelStand = auswerten(oel.liste, einstellungen.tank, temperaturen);
+  const nacht = useNachtmodus(jetzt, einstellungen.nacht, wetter?.sonne);
 
   const [reiter, setReiter] = React.useState<Reiter>("woche");
   const [fenster, setFenster] = React.useState<Fenster>(null);
@@ -67,7 +68,7 @@ function Hauptseite() {
       erledigteEntfernen={einkauf.erledigteEntfernen} umbenennen={einkauf.umbenennen} loeschen={einkauf.loeschen} onVorraete={handy ? undefined : () => setFenster("vorraete")} />
   );
   const pinn = <Pinnwand liste={pinnwand.liste} anheften={pinnwand.anheften} abhaengen={pinnwand.abhaengen} kompakt={!handy} />;
-  const oeltank = <Oeltank liste={oel.liste} tank={einstellungen.tank} eintragen={oel.eintragen} loeschen={oel.loeschen} tankSpeichern={(tank) => einstellungen.teilSpeichern({ tank })} />;
+  const oeltank = <Oeltank liste={oel.liste} tank={einstellungen.tank} wetter={temperaturen} eintragen={oel.eintragen} loeschen={oel.loeschen} tankSpeichern={(tank) => einstellungen.teilSpeichern({ tank })} />;
   const oelKurz = oelStand.aktuell ? { liter: oelStand.aktuell.liter, reichtBis: oelStand.reichtBis, knapp: oelStand.tageBisReserve != null && oelStand.tageBisReserve < 45 } : null;
   const fehler = abgleich.fehler ?? terminFehler ?? einkauf.fehler ?? vorraete.fehler ?? muell.fehler ?? pinnwand.fehler ?? oel.fehler;
 
@@ -115,7 +116,7 @@ function Hauptseite() {
       {fenster === "termin" && <TerminDialog key={bearbeiteTermin?.uid ?? "neu"} termin={bearbeiteTermin} onSpeichern={eintragen} onAendern={aendern} onSchliessen={zu} />}
       {fenster === "einstellungen" && <Einstellungen titel={einstellungen.titel} ort={einstellungen.ort} onSpeichern={einstellungen.speichern} onSchliessen={zu}
         muell={muell.liste} onMuellImport={muell.importieren}
-        nacht={einstellungen.nacht} onNachtSpeichern={(z) => einstellungen.teilSpeichern({ nacht: z })} onNachtTesten={nacht.testen} />}
+        nacht={einstellungen.nacht} sonne={wetter?.sonne} onNachtSpeichern={(z) => einstellungen.teilSpeichern({ nacht: z })} onNachtTesten={nacht.testen} />}
       {fenster === "oel" && <Dialog titel="Öltank" onSchliessen={zu}>{oeltank}</Dialog>}
       {fenster === "vorraete" && (
         <Dialog titel="Unsere Vorräte" onSchliessen={zu}><Vorraete liste={vorraete.liste} aendern={vorraete.aendern} speichern={vorraete.speichern} loeschen={vorraete.loeschen} /></Dialog>

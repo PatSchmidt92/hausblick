@@ -11,8 +11,10 @@ import {
   beispielMuell,
   beispielZettel,
   beispielOel,
+  beispielTemperaturen,
+  beispielKlima,
 } from "../daten/beispiel";
-import { PERSONEN, type Ablesung, type Eintrag, type Muelltermin, type Nachtzeiten, type NeuerTermin, type Person, type Tank, type Termin, type TerminAktion, type Vorrat, type Wetter, type Zettel } from "../typen";
+import { PERSONEN, type Klimatag, type Tagestemp, type Ablesung, type Eintrag, type Muelltermin, type Nachtzeiten, type NeuerTermin, type Person, type Tank, type Termin, type TerminAktion, type Vorrat, type Wetter, type Zettel } from "../typen";
 import { muellAusIcs } from "../logik/muell";
 import { useLiveTabelle } from "./useLiveTabelle";
 import { ausklappen, isoDatum, plusTage } from "../logik/termine";
@@ -149,7 +151,7 @@ export function useWetter(): Wetter | null {
 // ---------- Einstellungen ----------
 type EinstellungenZeile = { id: number; personen: Record<Person, string>; titel?: string; ort?: string; tank?: Tank; nacht?: Nachtzeiten };
 export const STANDARD_TANK: Tank = { liter: 4300, cm: 150, form: "rechteck", reserve: 500 };
-export const STANDARD_NACHT: Nachtzeiten = { dimmen: "20:00", nacht: "22:30", morgen: "06:00" };
+export const STANDARD_NACHT: Nachtzeiten = { modus: "sonne", versatz: 30, dimmen: "20:00", nacht: "22:30", morgen: "06:00" };
 export type Allgemein = { personen: Record<Person, string>; titel: string; ort: string };
 
 export function useEinstellungen() {
@@ -303,4 +305,11 @@ export function useOeltank() {
   }
 
   return { liste, eintragen, loeschen, fehler };
+}
+
+// ---------- Außentemperaturen für die Öl-Prognose (schreibt der Hausserver) ----------
+export function useTemperaturen() {
+  const { daten: werte } = useLiveTabelle<Tagestemp>("aussentemp", beispielTemperaturen, "datum");
+  const { daten: klima } = useLiveTabelle<Klimatag>("klima", beispielKlima, "tag");
+  return React.useMemo(() => ({ werte, klima }), [werte, klima]);
 }

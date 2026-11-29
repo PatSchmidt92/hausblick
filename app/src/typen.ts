@@ -93,7 +93,14 @@ export type Wetter = {
   stunden: Stunde[];
   tage?: Wettertag[];
   warnungen?: Warnung[];
+  sonne?: Sonne[];
 };
+
+export type Sonne = { datum: string; auf: string; unter: string }; // "07:58", "16:27"
+
+// Außentemperatur (Tagesmittel) und Klima-Normalwert je Kalendertag
+export type Tagestemp = { datum: string; mittel: number; quelle: "gemessen" | "vorhersage" };
+export type Klimatag = { tag: string; mittel: number }; // tag = "MM-DD"
 
 // Amtliche Warnung des DWD (über Bright Sky)
 export type Warnung = {
@@ -119,4 +126,5 @@ export type Ablesung = { id: string; datum: string; cm: number; created_at?: str
 export type Tank = { liter: number; cm: number; form: "rechteck" | "zylinder"; reserve: number };
 
 // Nachtmodus fürs Flur-Display (Uhrzeiten "HH:MM")
-export type Nachtzeiten = { dimmen: string; nacht: string; morgen: string };
+// modus "sonne": gedimmt ab Sonnenuntergang + versatz Minuten (und morgens bis Sonnenaufgang)
+export type Nachtzeiten = { modus: "sonne" | "uhrzeit"; versatz: number; dimmen: string; nacht: string; morgen: string };

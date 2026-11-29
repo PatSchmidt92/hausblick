@@ -1,5 +1,5 @@
 // Beispieldaten für den Demo-Modus (ohne Supabase).
-import type { Ablesung, Eintrag, Muelltermin, Termin, Vorrat, Wetter, Zettel } from "../typen";
+import type { Ablesung, Eintrag, Klimatag, Muelltermin, Tagestemp, Termin, Vorrat, Wetter, Zettel } from "../typen";
 import { isoDatum, plusTage, wocheVon } from "../logik/termine";
 
 const w = wocheVon(new Date()).map(isoDatum); // w[0] = Montag dieser Woche
@@ -85,3 +85,17 @@ export const beispielWarnungen = [
 ];
 
 beispielWetter.warnungen = beispielWarnungen;
+
+// Klima: grobe Jahreskurve für Mittelhessen (Januar ~1 °C, Juli ~19 °C)
+export const beispielKlima: Klimatag[] = [...Array(366)].map((_, i) => {
+  const d = new Date(Date.UTC(2024, 0, 1 + i));
+  const tag = d.toISOString().slice(5, 10);
+  return { tag, mittel: Math.round((10 - 9 * Math.cos(((i - 15) / 366) * 2 * Math.PI)) * 10) / 10 };
+});
+// Gemessen: die letzten 90 Tage etwas kälter als normal, dazu 7 Tage Vorhersage
+export const beispielTemperaturen: Tagestemp[] = [...Array(97)].map((_, i) => {
+  const datum = plusTage(h, i - 89);
+  const normal = beispielKlima.find((k) => k.tag === datum.slice(5))?.mittel ?? 8;
+  return { datum, mittel: Math.round((normal - 1 + Math.sin(i / 3) * 2.5) * 10) / 10, quelle: i > 89 ? "vorhersage" : "gemessen" };
+});
+beispielWetter.sonne = [0, 1, 2].map((k) => ({ datum: plusTage(h, k), auf: "07:58", unter: "16:27" }));

@@ -3,13 +3,14 @@ import React from "react";
 import { Dialog } from "./Dialog";
 import { supabase } from "../daten/supabase";
 import { usePersonen } from "../daten/personen";
-import type { Muelltermin, Nachtzeiten, Person } from "../typen";
+import type { Muelltermin, Nachtzeiten, Person, Sonne } from "../typen";
+import { dimmZeit } from "../logik/nacht";
 import type { Allgemein } from "../hooks/daten";
 
 export function Einstellungen(props: {
   titel: string; ort: string; onSpeichern: (neu: Allgemein) => Promise<string | null>; onSchliessen: () => void;
   muell: Muelltermin[]; onMuellImport: (text: string) => Promise<{ ok: boolean; meldung: string }>;
-  nacht: Nachtzeiten; onNachtSpeichern: (z: Nachtzeiten) => Promise<string | null>; onNachtTesten: () => void;
+  nacht: Nachtzeiten; sonne?: Sonne[]; onNachtSpeichern: (z: Nachtzeiten) => Promise<string | null>; onNachtTesten: () => void;
 }) {
   const personen = usePersonen();
   const [namen, setNamen] = React.useState<Record<Person, string>>(
@@ -61,7 +62,7 @@ export function Einstellungen(props: {
       </form>
 
       <MuellImport liste={props.muell} importieren={props.onMuellImport} />
-      <NachtEinstellungen zeiten={props.nacht} speichern={props.onNachtSpeichern} testen={() => { props.onNachtTesten(); props.onSchliessen(); }} />
+      <NachtEinstellungen zeiten={props.nacht} sonne={props.sonne} speichern={props.onNachtSpeichern} testen={() => { props.onNachtTesten(); props.onSchliessen(); }} />
 
       {supabase && (
         <div className="einst-abschnitt">
@@ -101,21 +102,39 @@ function MuellImport(props: { liste: Muelltermin[]; importieren: (text: string) 
   );
 }
 
-function NachtEinstellungen(props: { zeiten: Nachtzeiten; speichern: (z: Nachtzeiten) => Promise<string | null>; testen: () => void }) {
+function NachtEinstellungen(props: { zeiten: Nachtzeiten; sonne?: Sonne[]; speichern: (z: Nachtzeiten) => Promise<string | null>; testen: () => void }) {
   const [z, setZ] = React.useState(props.zeiten);
   const [meldung, setMeldung] = React.useState("");
-  const feld = (k: keyof Nachtzeiten, name: string) => (
-    <label className="feld"><span>{name}</span><input type="time" value={z[k]} onChange={(e) => { setZ({ ...z, [k]: e.target.value }); setMeldung(""); }} /></label>
+  const aendern = (neu: Partial<Nachtzeiten>) => { setZ({ ...z, ...neu }); setMeldung(""); };
+  const feld = (k: "dimmen" | "nacht" | "morgen", name: string) => (
+    <label className="feld"><span>{name}</span><input type="time" value={z[k]} onChange={(e) => aendern({ [k]: e.target.value })} /></label>
   );
+  const heute = props.sonne?.[0];
+  const ab = dimmZeit(new Date(), z, props.sonne);
   return (
     <form className="einst-abschnitt" onSubmit={async (e) => { e.preventDefault(); const f = await props.speichern(z); setMeldung(f ? "Nicht gespeichert: " + f : "Gespeichert ✓"); }}>
       <h3>Nachtmodus</h3>
-      <p className="leise">Nur fürs Flur-Display: abends wird es gedimmt, nachts fast schwarz mit kleiner Uhr. Antippen weckt es für zwei Minuten.</p>
-      <div className="felder-gruppe">
-        {feld("dimmen", "Dimmen ab")}
-        {feld("nacht", "Nachtbild ab")}
-        {feld("morgen", "Wieder hell ab")}
+      <p className="leise">Nur fürs Flur-Display: abends gedimmt, nachts fast schwarz mit kleiner Uhr. Antippen weckt es für zwei Minuten.</p>
+      <div className="filter">
+        <button type="button" className={"filter-chip" + (z.modus === "sonne" ? " an" : "")} aria-pressed={z.modus === "sonne"} onClick={() => aendern({ modus: "sonne" })}>🌇 Nach Sonnenuntergang</button>
+        <button type="button" className={"filter-chip" + (z.modus === "uhrzeit" ? " an" : "")} aria-pressed={z.modus === "uhrzeit"} onClick={() => aendern({ modus: "uhrzeit" })}>🕗 Feste Uhrzeit</button>
       </div>
+      <div className="felder-gruppe">
+        {z.modus === "sonne" ? (
+          <label className="feld"><span>Dimmen nach Sonnenuntergang</span>
+            <select value={z.versatz} onChange={(e) => aendern({ versatz: Number(e.target.value) })}>
+              {[0, 15, 30, 45, 60, 90].map((m) => <option key={m} value={m}>{m === 0 ? "sofort" : `${m} Minuten später`}</option>)}
+            </select>
+          </label>
+        ) : feld("dimmen", "Dimmen ab")}
+        {feld("nacht", "Nachtbild ab")}
+        {feld("morgen", "Nachtbild bis")}
+      </div>
+      {z.modus === "sonne" && (
+        <p className="leise">
+          {heute ? `Heute: Sonnenuntergang ${heute.unter} Uhr → gedimmt ab ${ab} Uhr. Morgens bleibt es bis Sonnenaufgang (${heute.auf} Uhr) gedimmt.` : "Die Sonnenzeiten liefert der Hausserver – bis dahin gilt die feste Uhrzeit."}
+        </p>
+      )}
       <div className="dialog-fuss">
         {meldung && <span className="leise">{meldung}</span>}
         <button type="button" className="knopf" onClick={props.testen}>🌙 Jetzt ausprobieren</button>

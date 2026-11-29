@@ -1,18 +1,18 @@
 // Nachtmodus fürs Flur-Display: abends gedimmt, nachts fast schwarz.
 // Antippen weckt das Display für zwei Minuten.
 import React from "react";
-import type { Muelltermin, Nachtzeiten } from "../typen";
+import type { Muelltermin, Nachtzeiten, Sonne } from "../typen";
 import { helligkeit, istFlurDisplay, type Helligkeit } from "../logik/nacht";
 import { muellHinweis } from "../logik/muell";
 import { Tonne } from "./Muell";
 
 const WACH_MS = 2 * 60_000;
 
-export function useNachtmodus(jetzt: Date, zeiten: Nachtzeiten) {
+export function useNachtmodus(jetzt: Date, zeiten: Nachtzeiten, sonne?: Sonne[]) {
   const [wachBis, setWachBis] = React.useState(0);
   const [test, setTest] = React.useState(false); // „Jetzt ausprobieren“ aus den Einstellungen
   const aktiv = istFlurDisplay() || test;
-  let stufe: Helligkeit = aktiv ? helligkeit(jetzt, zeiten) : "tag";
+  let stufe: Helligkeit = aktiv ? helligkeit(jetzt, zeiten, sonne) : "tag";
   if (test) stufe = "nacht";
   if (Date.now() < wachBis) stufe = stufe === "nacht" ? "abend" : stufe;
   return {

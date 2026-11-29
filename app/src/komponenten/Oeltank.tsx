@@ -1,7 +1,7 @@
 // Öltank-Buch: Füllstand in cm eintragen → Liter, Verbrauch, wann nachbestellen.
 import React from "react";
 import type { Ablesung, Tank } from "../typen";
-import { auswerten } from "../logik/oel";
+import { auswerten, type Wetterdaten } from "../logik/oel";
 import { isoDatum } from "../logik/termine";
 
 const zahl = (n: number, stellen = 0) => n.toLocaleString("de-DE", { maximumFractionDigits: stellen, minimumFractionDigits: stellen });
@@ -10,11 +10,11 @@ const datumText = (iso: string, lang = false) =>
 const monatText = (m: string) => new Date(m + "-15T12:00:00").toLocaleDateString("de-DE", { month: "short" });
 
 export function Oeltank(props: {
-  liste: Ablesung[]; tank: Tank;
+  liste: Ablesung[]; tank: Tank; wetter?: Wetterdaten;
   eintragen: (datum: string, cm: number) => void; loeschen: (a: Ablesung) => void;
   tankSpeichern: (t: Tank) => Promise<string | null>;
 }) {
-  const a = auswerten(props.liste, props.tank);
+  const a = auswerten(props.liste, props.tank, props.wetter);
   const [cm, setCm] = React.useState<number>(a.aktuell?.cm ?? 0);
   const [datum, setDatum] = React.useState(isoDatum(new Date()));
   const [neu, setNeu] = React.useState(false);
@@ -34,6 +34,11 @@ export function Oeltank(props: {
 
   return (
     <div className="oel">
+      <div className="oel-tankzeile">
+        <span className="leise">Tank: {zahl(props.tank.liter)} l bei {zahl(props.tank.cm)} cm · {props.tank.form === "zylinder" ? "liegender Zylinder" : "eckig"} · nachbestellen ab {zahl(props.tank.reserve)} l</span>
+        <button className="knopf klein" onClick={() => setEinstellen(!einstellen)}>✎ Tank einstellen</button>
+      </div>
+      {einstellen && <TankEinstellungen tank={props.tank} speichern={async (t) => { const f = await props.tankSpeichern(t); if (!f) setEinstellen(false); return f; }} />}
       <div className="oel-oben">
         <div className="oel-tank" aria-hidden="true">
           <div className={"oel-fuellung" + (knapp ? " knapp" : "")} style={{ height: `${fuellung * 100}%` }} />
@@ -51,7 +56,14 @@ export function Oeltank(props: {
               ) : (
                 <span className="leise">Für eine Prognose brauche ich mindestens zwei Ablesungen ohne Tanken dazwischen.</span>
               )}
+              {a.modell === "wetter" && a.naechste30 != null && (
+                <span className="leise">Nächste 30 Tage voraussichtlich ~{zahl(Math.round(a.naechste30 / 10) * 10)} l (nach Wettervorhersage und 10-Jahres-Mittel)</span>
+              )}
               {a.proTag != null && <span className="leise">Verbrauch zuletzt: ~{zahl(a.proTag, 1)} l/Tag · ~{zahl(a.proTag * 30.4)} l/Monat</span>}
+              {a.modell === "wetter" && a.proGradtag != null && (
+                <span className="leise oel-kennwert">Euer Haus braucht ~{zahl(a.proGradtag, 2)} l je Gradtag{a.grundlast ? ` + ~${zahl(a.grundlast, 1)} l/Tag Grundlast` : ""}</span>
+              )}
+              {a.modell === "einfach" && <span className="leise oel-kennwert">Prognose ohne Wetter – die Außentemperaturen kommen vom Hausserver.</span>}
             </>
           ) : (
             <span className="leise">Noch keine Ablesung. Trag den Füllstand in cm ein, wie er am Tank steht.</span>
@@ -111,8 +123,6 @@ export function Oeltank(props: {
         </div>
       )}
 
-      <button className="knopf leise" onClick={() => setEinstellen(!einstellen)}>{einstellen ? "▲" : "▼"} Tank einstellen</button>
-      {einstellen && <TankEinstellungen tank={props.tank} speichern={props.tankSpeichern} />}
     </div>
   );
 }

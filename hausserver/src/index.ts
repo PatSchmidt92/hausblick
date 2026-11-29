@@ -7,6 +7,7 @@ import { webserverStarten } from "./webserver";
 import { abgleichAnfragen } from "./abgleich";
 import { warnungenHolen } from "./warnungen";
 import { aufraeumen } from "./aufraeumen";
+import { temperaturenHolen } from "./temperaturen";
 
 // Führt eine Aufgabe jetzt und dann regelmäßig aus. Läuft sie noch, wird
 // der nächste Durchlauf übersprungen statt doppelt gestartet.
@@ -38,3 +39,4 @@ regelmaessig("Heizlog-Anfragen", 2, anfragenBearbeiten);
 regelmaessig("Abgleich-Knopf", 3, abgleichAnfragen);
 regelmaessig("Wetterwarnungen", 900, warnungenHolen);
 regelmaessig("Aufräumen", 3600, aufraeumen);
+regelmaessig("Außentemperaturen", 6 * 3600, temperaturenHolen);
