@@ -92,4 +92,31 @@ export type Wetter = {
   symbol: string;
   stunden: Stunde[];
   tage?: Wettertag[];
+  warnungen?: Warnung[];
 };
+
+// Amtliche Warnung des DWD (über Bright Sky)
+export type Warnung = {
+  id: string;
+  schwere: "minor" | "moderate" | "severe" | "extreme";
+  ereignis: string;      // z. B. "GLÄTTE"
+  titel: string;         // z. B. "Amtliche WARNUNG vor GLÄTTE"
+  text: string;
+  hinweis: string | null;
+  ab: string;            // ISO-Zeit
+  bis: string | null;
+};
+
+// Müllabfuhr
+export type MuellArt = "rest" | "papier" | "bio" | "gelb" | "garten" | "sonst";
+export type Muelltermin = { id: string; datum: string; art: MuellArt; name: string; rausgestellt: boolean };
+
+// Pinnwand
+export type Zettel = { id: string; text: string; person: Person; bis: string | null; created_at?: string };
+
+// Öltank
+export type Ablesung = { id: string; datum: string; cm: number; created_at?: string };
+export type Tank = { liter: number; cm: number; form: "rechteck" | "zylinder"; reserve: number };
+
+// Nachtmodus fürs Flur-Display (Uhrzeiten "HH:MM")
+export type Nachtzeiten = { dimmen: string; nacht: string; morgen: string };

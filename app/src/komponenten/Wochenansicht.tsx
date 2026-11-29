@@ -1,6 +1,8 @@
 // Die Woche – das kennst du aus dem Lernpfad, Stufe 1.2 und 1.3.
 import React from "react";
-import type { Person, Termin } from "../typen";
+import type { Muelltermin, Person, Termin } from "../typen";
+import { muellAm } from "../logik/muell";
+import { Tonne } from "./Muell";
 import { usePersonen } from "../daten/personen";
 import { TAGE, isoDatum, sichtbareTermine, termineAm, wocheVon } from "../logik/termine";
 
@@ -21,13 +23,18 @@ function TerminChip(props: { termin: Termin; onTippen: (t: Termin) => void }) {
   );
 }
 
-function TagKarte(props: { name: string; datum: Date; heute: boolean; termine: Termin[]; onTippen: (t: Termin) => void }) {
+function TagKarte(props: { name: string; datum: Date; heute: boolean; termine: Termin[]; muell: Muelltermin[]; onTippen: (t: Termin) => void }) {
   return (
     <div className={"tag" + (props.heute ? " heute" : "")}>
       <div className="tag-kopf">
         <span className="tag-name">{props.name}</span>
         <span className="tag-nr">{props.datum.getDate()}</span>
       </div>
+      {props.muell.length > 0 && (
+        <span className="tag-muell" title={props.muell.map((m) => m.name).join(", ")}>
+          {props.muell.map((m) => <Tonne key={m.id} art={m.art} groesse={20} />)}
+        </span>
+      )}
       {props.heute && <span className="heute-badge">Heute</span>}
       {props.termine.length === 0
         ? <span className="frei">Frei</span>
@@ -36,7 +43,7 @@ function TagKarte(props: { name: string; datum: Date; heute: boolean; termine: T
   );
 }
 
-export function Wochenansicht(props: { termine: Termin[]; jetzt: Date; onNeu: () => void; onBearbeiten: (t: Termin) => void }) {
+export function Wochenansicht(props: { termine: Termin[]; muell?: Muelltermin[]; jetzt: Date; onNeu: () => void; onBearbeiten: (t: Termin) => void }) {
   const personen = usePersonen();
   const [filter, setFilter] = React.useState<Person | null>(null);
   const [verschiebung, setVerschiebung] = React.useState(0); // 0 = diese Woche, 1 = nächste …
@@ -60,7 +67,7 @@ export function Wochenansicht(props: { termine: Termin[]; jetzt: Date; onNeu: ()
 
       <div className="woche">
         {tage.map((d, i) => (
-          <TagKarte key={isoDatum(d)} name={TAGE[i]} datum={d} heute={isoDatum(d) === heute} termine={termineAm(sichtbar, isoDatum(d))} onTippen={props.onBearbeiten} />
+          <TagKarte key={isoDatum(d)} name={TAGE[i]} datum={d} heute={isoDatum(d) === heute} termine={termineAm(sichtbar, isoDatum(d))} muell={muellAm(props.muell ?? [], isoDatum(d))} onTippen={props.onBearbeiten} />
         ))}
       </div>
 
