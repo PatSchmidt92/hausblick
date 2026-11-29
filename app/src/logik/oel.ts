@@ -27,7 +27,7 @@ export type Wetterdaten = { werte: Tagestemp[]; klima: Klimatag[] };
 
 export type Auswertung = {
   aktuell: { datum: string; cm: number; liter: number } | null;
-  proTag: number | null;            // Liter pro Tag (letzte ~90 Tage, ohne Tankfüllungen)
+  proTag: number | null;            // Liter pro Tag, Durchschnitt der letzten 30 Tage
   reichtBis: string | null;         // Datum, an dem die Reserve erreicht wird
   tageBisReserve: number | null;
   modell: "wetter" | "einfach" | null;
@@ -60,29 +60,21 @@ export function auswerten(ablesungen: Ablesung[], tank: Tank, wetter?: Wetterdat
   const tempAm = (d: string) => temp.get(d) ?? normal.get(d.slice(5)) ?? (d.slice(5) === "02-29" ? normal.get("02-28") : undefined);
 
   // Abschnitte zwischen zwei Ablesungen ohne Tanken
-  type Abschnitt = { tage: number; liter: number; gt: number | null; ende: string };
+  type Abschnitt = { start: string; tage: number; liter: number; gt: number | null; ende: string };
   const abschnitte: Abschnitt[] = [];
-  const monate = new Map<string, number>();
   for (let i = 1; i < liste.length; i++) {
     const a = liste[i - 1], b = liste[i];
     const tage = tageZwischen(a.datum, b.datum);
     if (tage <= 0 || b.getankt) continue;
     const weg = Math.max(0, a.liter - b.liter);
-    monate.set(b.datum.slice(0, 7), (monate.get(b.datum.slice(0, 7)) ?? 0) + weg);
     let gt: number | null = 0;
     for (let k = 1; k <= tage; k++) {
       const t = tempAm(plusTage(a.datum, k));
       if (t == null) { gt = null; break; }
       gt += gradtag(t);
     }
-    abschnitte.push({ tage, liter: weg, gt, ende: b.datum });
+    abschnitte.push({ start: a.datum, tage, liter: weg, gt, ende: b.datum });
   }
-
-  // Einfacher Durchschnitt der letzten 90 Tage
-  const grenze90 = letzte ? plusTage(letzte.datum, -90) : "";
-  const kurz = abschnitte.filter((x) => x.ende > grenze90);
-  const tageSumme = kurz.reduce((s, x) => s + x.tage, 0);
-  const proTag = tageSumme >= 3 ? kurz.reduce((s, x) => s + x.liter, 0) / tageSumme : null;
 
   // Wetter-Modell: Liter = Grundlast × Tage + Kennwert × Gradtage (letzte 365 Tage)
   let proGradtag: number | null = null, grundlast: number | null = null;
@@ -102,6 +94,29 @@ export function auswerten(ablesungen: Ablesung[], tank: Tank, wetter?: Wetterdat
       proGradtag = gv / gg;
     }
   }
+
+  // Verbrauch pro Monat: Jeden Abschnitt auf seine Tage verteilen – nach Wetter
+  // (Grundlast + Kennwert × Gradtag), ohne Temperaturen gleichmäßig. So landet
+  // ein langer Abschnitt (z. B. Januar bis Oktober) nicht komplett im letzten Monat.
+  const monate = new Map<string, number>();
+  const proTagVerteilt = new Map<string, number>();
+  for (const x of abschnitte) {
+    const tage = [...Array(x.tage)].map((_, k) => plusTage(x.start, k + 1));
+    const gewicht = tage.map((d) => {
+      const t = tempAm(d);
+      return proGradtag != null && t != null ? (grundlast ?? 0) + proGradtag * gradtag(t) : 1;
+    });
+    const summe = gewicht.reduce((s, g) => s + g, 0) || 1;
+    tage.forEach((d, k) => {
+      const l = (x.liter * gewicht[k]) / summe;
+      monate.set(d.slice(0, 7), (monate.get(d.slice(0, 7)) ?? 0) + l);
+      proTagVerteilt.set(d, l);
+    });
+  }
+
+  // „Verbrauch zuletzt“: Durchschnitt der letzten 30 Tage vor der neuesten Ablesung
+  const letzte30 = letzte ? [...Array(30)].map((_, k) => plusTage(letzte.datum, -k)).filter((d) => proTagVerteilt.has(d)) : [];
+  const proTag = letzte30.length >= 3 ? letzte30.reduce((s, d) => s + proTagVerteilt.get(d)!, 0) / letzte30.length : null;
 
   let reichtBis: string | null = null, tageBisReserve: number | null = null, naechste30: number | null = null;
   let modell: Auswertung["modell"] = null;
@@ -129,6 +144,6 @@ export function auswerten(ablesungen: Ablesung[], tank: Tank, wetter?: Wetterdat
   return {
     aktuell, proTag, reichtBis, tageBisReserve, modell, proGradtag, grundlast, naechste30,
     liste: liste.reverse(),
-    monate: [...monate.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-6).map(([monat, liter]) => ({ monat, liter })),
+    monate: [...monate.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-12).map(([monat, liter]) => ({ monat, liter })),
   };
 }
