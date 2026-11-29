@@ -1,0 +1,17 @@
+# Kopieren nach /etc/systemd/system/hausserver.service, dann:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now hausserver
+# "pi" und den Pfad an deinen Benutzer anpassen (gleich wie bei heizlog.service).
+[Unit]
+Description=Hausserver Hausblick
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target heizlog.service
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/hausblick/hausserver
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

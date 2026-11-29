@@ -1,0 +1,95 @@
+// Alle Datentypen der App an einem Ort.
+// Die Felder heißen genauso wie die Spalten in supabase/schema.sql.
+
+export type Person = "papa" | "mama" | "maus" | "familie";
+
+export const PERSONEN: { key: Person; name: string }[] = [
+  { key: "papa", name: "Papa" },
+  { key: "mama", name: "Mama" },
+  { key: "maus", name: "Maus" },
+  { key: "familie", name: "Familie" },
+];
+
+export type Termin = {
+  uid: string;
+  titel: string;
+  datum: string; // "2026-11-30" (ISO-Datum)
+  zeit: string | null; // "16:00" oder null = ganztägig
+  bis: string | null; // Endzeit "17:00" oder null
+  person: Person;
+  // Nur zum Bearbeiten – woher kommt der Termin, und wie sah er ursprünglich aus?
+  href?: string | null; // Adresse bei Infomaniak (vom Hausserver)
+  neu_id?: string; // noch nicht übertragen: Zeile in termin_neu
+  start_datum?: string | null;
+  bis_datum?: string | null;
+  serie_start?: string | null;
+  wiederholung?: Wiederholung | "andere" | null;
+  wiederholung_bis?: string | null;
+  privat?: boolean;
+};
+
+export type TerminAktion = "aendern" | "loeschen" | "tag_loeschen";
+
+export type Wiederholung = "keine" | "taeglich" | "woechentlich" | "zweiwoechentlich" | "monatlich" | "jaehrlich";
+
+export const WIEDERHOLUNGEN: { key: Wiederholung; name: string }[] = [
+  { key: "keine", name: "Einmalig" },
+  { key: "taeglich", name: "Täglich" },
+  { key: "woechentlich", name: "Jede Woche" },
+  { key: "zweiwoechentlich", name: "Alle 2 Wochen" },
+  { key: "monatlich", name: "Jeden Monat" },
+  { key: "jaehrlich", name: "Jedes Jahr" },
+];
+
+// So wird ein neuer Termin in der App eingegeben (Tabelle termin_neu)
+export type NeuerTermin = {
+  titel: string;
+  datum: string;
+  zeit: string | null;
+  bis: string | null;
+  bis_datum: string | null;
+  person: Person;
+  wiederholung: Wiederholung;
+  wiederholung_bis: string | null;
+  privat: boolean;
+};
+
+export type Eintrag = {
+  id: string;
+  name: string;
+  erledigt: boolean;
+};
+
+export type Vorrat = {
+  id: string;
+  name: string;
+  ort: string;
+  einheit: string;
+  anzahl: number;
+  mindestens: number;
+};
+
+export type Stunde = {
+  zeit: string;
+  temp: number;
+  regen: number;
+  symbol: string;
+};
+
+export type Wettertag = {
+  datum: string;   // "2026-11-28"
+  max: number;
+  min: number;
+  symbol: string;
+  regen: number;   // höchste Regenwahrscheinlichkeit des Tages in %
+  menge: number;   // Niederschlag in mm über den Tag
+};
+
+export type Wetter = {
+  max: number;
+  min: number;
+  text: string;
+  symbol: string;
+  stunden: Stunde[];
+  tage?: Wettertag[];
+};
