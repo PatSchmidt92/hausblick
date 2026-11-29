@@ -28,7 +28,7 @@ if [ ! -f app/dist/index.html ] || grep -q '^app/' <<<"$geaendert"; then
   app_neu=ja
 fi
 
-sudo systemctl restart hausserver
+sudo -n systemctl restart hausserver
 echo "✔ Hausserver neu gestartet"
 # Das Display neu laden: Chromium beenden, lwrespawn startet es sofort wieder
 if [ "${app_neu:-}" = ja ] && pgrep -f 'chromium.*--kiosk' >/dev/null; then

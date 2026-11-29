@@ -80,6 +80,11 @@ Einmalig:
    git reset --hard origin/main
    bash pi/aktualisieren.sh
    ```
+6. Automatische Updates einschalten (schaut alle 15 Minuten auf GitHub):
+   ```
+   bash pi/autoupdate-einrichten.sh
+   ```
+   Protokoll ansehen: `journalctl -u hausblick-update -n 30`. Abschalten: `sudo systemctl disable --now hausblick-update.timer`.
 
 Danach: am PC ändern → in GitHub Desktop **Commit** und **Push** → Handys bekommen die neue App von selbst, auf dem Raspi `bash ~/hausblick/pi/aktualisieren.sh`.
 
