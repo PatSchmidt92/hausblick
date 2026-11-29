@@ -150,7 +150,7 @@ export function useWetter(): Wetter | null {
 
 // ---------- Einstellungen ----------
 type EinstellungenZeile = { id: number; personen: Record<Person, string>; titel?: string; ort?: string; tank?: Tank; nacht?: Nachtzeiten };
-export const STANDARD_TANK: Tank = { liter: 4300, cm: 150, form: "rechteck", reserve: 500 };
+export const STANDARD_TANK: Tank = { liter: 4300, cm: 150, form: "rechteck", reserve: 500, personen: 4, zirkulation: 6, grundlast: null };
 export const STANDARD_NACHT: Nachtzeiten = { modus: "sonne", versatz: 30, dimmen: "20:00", nacht: "22:30", morgen: "06:00" };
 export type Allgemein = { personen: Record<Person, string>; titel: string; ort: string };
 
