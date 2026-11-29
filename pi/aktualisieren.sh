@@ -5,6 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Falls der Ordner frisch umgestellt wurde: main mit origin/main verknüpfen
+git rev-parse --abbrev-ref --symbolic-full-name @{u} >/dev/null 2>&1 || git branch -q --set-upstream-to=origin/main main
+
 vorher="$(git rev-parse HEAD)"
 git pull --ff-only --quiet
 nachher="$(git rev-parse HEAD)"
