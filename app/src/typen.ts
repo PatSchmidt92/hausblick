@@ -92,4 +92,39 @@ export type Wetter = {
   symbol: string;
   stunden: Stunde[];
   tage?: Wettertag[];
+  warnungen?: Warnung[];
+  sonne?: Sonne[];
 };
+
+export type Sonne = { datum: string; auf: string; unter: string }; // "07:58", "16:27"
+
+// Außentemperatur (Tagesmittel) und Klima-Normalwert je Kalendertag
+export type Tagestemp = { datum: string; mittel: number; quelle: "gemessen" | "vorhersage" };
+export type Klimatag = { tag: string; mittel: number }; // tag = "MM-DD"
+
+// Amtliche Warnung des DWD (über Bright Sky)
+export type Warnung = {
+  id: string;
+  schwere: "minor" | "moderate" | "severe" | "extreme";
+  ereignis: string;      // z. B. "GLÄTTE"
+  titel: string;         // z. B. "Amtliche WARNUNG vor GLÄTTE"
+  text: string;
+  hinweis: string | null;
+  ab: string;            // ISO-Zeit
+  bis: string | null;
+};
+
+// Müllabfuhr
+export type MuellArt = "rest" | "papier" | "bio" | "gelb" | "garten" | "sonst";
+export type Muelltermin = { id: string; datum: string; art: MuellArt; name: string; rausgestellt: boolean };
+
+// Pinnwand
+export type Zettel = { id: string; text: string; person: Person; bis: string | null; created_at?: string };
+
+// Öltank
+export type Ablesung = { id: string; datum: string; cm: number; created_at?: string };
+export type Tank = { liter: number; cm: number; form: "rechteck" | "zylinder"; reserve: number };
+
+// Nachtmodus fürs Flur-Display (Uhrzeiten "HH:MM")
+// modus "sonne": gedimmt ab Sonnenuntergang + versatz Minuten (und morgens bis Sonnenaufgang)
+export type Nachtzeiten = { modus: "sonne" | "uhrzeit"; versatz: number; dimmen: string; nacht: string; morgen: string };

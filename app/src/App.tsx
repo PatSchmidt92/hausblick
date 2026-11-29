@@ -1,7 +1,13 @@
 import React from "react";
 import type { Session } from "@supabase/supabase-js";
 import { demoModus, supabase } from "./daten/supabase";
-import { useAbgleich, useEinkauf, useEinstellungen, useJetzt, useTermine, useVorraete, useWetter } from "./hooks/daten";
+import { useAbgleich, useEinkauf, useEinstellungen, useJetzt, useMuell, useOeltank, usePinnwand, useTemperaturen, useTermine, useVorraete, useWetter } from "./hooks/daten";
+import { auswerten } from "./logik/oel";
+import { MuellBand } from "./komponenten/Muell";
+import { WarnBand } from "./komponenten/Warnungen";
+import { Pinnwand } from "./komponenten/Pinnwand";
+import { Oeltank } from "./komponenten/Oeltank";
+import { Nachtbild, useNachtmodus } from "./komponenten/Nachtmodus";
 import { PersonenAnbieter } from "./daten/personen";
 import { Einstellungen } from "./komponenten/Einstellungen";
 import type { Termin } from "./typen";
@@ -29,8 +35,8 @@ function useIstHandy() {
   return handy;
 }
 
-type Reiter = "woche" | "einkauf" | "vorraete" | "heizung";
-type Fenster = "wetter" | "termin" | "vorraete" | "heizung" | "einstellungen" | null;
+type Reiter = "woche" | "pinnwand" | "einkauf" | "vorraete" | "heizung";
+type Fenster = "wetter" | "termin" | "vorraete" | "heizung" | "einstellungen" | "oel" | null;
 
 function Hauptseite() {
   const jetzt = useJetzt();
@@ -43,6 +49,12 @@ function Hauptseite() {
   const wetter = useWetter();
   const abgleich = useAbgleich();
   const knapp = knappeVorraete(vorraete.liste);
+  const muell = useMuell();
+  const pinnwand = usePinnwand();
+  const oel = useOeltank();
+  const temperaturen = useTemperaturen();
+  const oelStand = auswerten(oel.liste, einstellungen.tank, temperaturen);
+  const nacht = useNachtmodus(jetzt, einstellungen.nacht, wetter?.sonne);
 
   const [reiter, setReiter] = React.useState<Reiter>("woche");
   const [fenster, setFenster] = React.useState<Fenster>(null);
@@ -50,31 +62,43 @@ function Hauptseite() {
   const neuerTermin = () => { setBearbeiteTermin(undefined); setFenster("termin"); };
   const terminBearbeiten = (t: Termin) => { setBearbeiteTermin(t); setFenster("termin"); };
 
-  const woche = <Wochenansicht termine={termine} jetzt={jetzt} onNeu={neuerTermin} onBearbeiten={terminBearbeiten} />;
+  const woche = <Wochenansicht termine={termine} muell={muell.liste} jetzt={jetzt} onNeu={neuerTermin} onBearbeiten={terminBearbeiten} />;
   const liste = (
     <Einkauf liste={einkauf.liste} knapp={knapp} hinzufuegen={einkauf.hinzufuegen} umschalten={einkauf.umschalten}
       erledigteEntfernen={einkauf.erledigteEntfernen} umbenennen={einkauf.umbenennen} loeschen={einkauf.loeschen} onVorraete={handy ? undefined : () => setFenster("vorraete")} />
   );
-  const fehler = abgleich.fehler ?? terminFehler ?? einkauf.fehler ?? vorraete.fehler;
+  const pinn = <Pinnwand liste={pinnwand.liste} anheften={pinnwand.anheften} abhaengen={pinnwand.abhaengen} kompakt={!handy} />;
+  const oeltank = <Oeltank liste={oel.liste} tank={einstellungen.tank} wetter={temperaturen} eintragen={oel.eintragen} loeschen={oel.loeschen} tankSpeichern={(tank) => einstellungen.teilSpeichern({ tank })} />;
+  const oelKurz = oelStand.aktuell ? { liter: oelStand.aktuell.liter, reichtBis: oelStand.reichtBis, knapp: oelStand.tageBisReserve != null && oelStand.tageBisReserve < 45 } : null;
+  const fehler = abgleich.fehler ?? terminFehler ?? einkauf.fehler ?? vorraete.fehler ?? muell.fehler ?? pinnwand.fehler ?? oel.fehler;
 
   return (
     <PersonenAnbieter namen={einstellungen.namen}>
     <div className={"seite" + (handy ? " handy" : "")}>
       <Kopfzeile titel={einstellungen.titel} jetzt={jetzt} wetter={wetter} onWetter={() => setFenster("wetter")} onEinstellungen={() => setFenster("einstellungen")} onAbgleich={abgleich.starten} abgleichLaeuft={abgleich.laeuft} demo={demoModus} />
+      <WarnBand warnungen={wetter?.warnungen ?? []} jetzt={jetzt} />
+      <MuellBand liste={muell.liste} jetzt={jetzt} onRaus={muell.rausgestellt} />
       {fehler && <div className="hinweis-band">{fehler === abgleich.fehler ? fehler : "Verbindungsproblem: " + fehler}</div>}
 
       {handy ? (
         <main className="handy-inhalt">
           {reiter === "woche" && woche}
+          {reiter === "pinnwand" && pinn}
           {reiter === "einkauf" && liste}
           {reiter === "vorraete" && <section className="karte"><h2 className="kachel-titel">Vorräte</h2><Vorraete liste={vorraete.liste} aendern={vorraete.aendern} speichern={vorraete.speichern} loeschen={vorraete.loeschen} /></section>}
-          {reiter === "heizung" && <Heizung />}
+          {reiter === "heizung" && (
+            <>
+              <section className="karte"><h2 className="kachel-titel">Öltank</h2>{oeltank}</section>
+              <Heizung />
+            </>
+          )}
         </main>
       ) : (
         <main className="haupt">
           {woche}
           <aside className="seitenleiste">
-            <ZuhauseKachel onOeffnen={() => setFenster("heizung")} />
+            <ZuhauseKachel onOeffnen={() => setFenster("heizung")} oel={oelKurz} onOel={() => setFenster("oel")} />
+            {pinn}
             {liste}
           </aside>
         </main>
@@ -82,7 +106,7 @@ function Hauptseite() {
 
       {handy && (
         <nav className="reiter" aria-label="Bereiche">
-          {([["woche", "Woche"], ["einkauf", "Einkauf"], ["vorraete", "Vorräte"], ["heizung", "Heizung"]] as [Reiter, string][]).map(([k, name]) => (
+          {([["woche", "Woche"], ["pinnwand", "Pinnwand"], ["einkauf", "Einkauf"], ["vorraete", "Vorräte"], ["heizung", "Heizung"]] as [Reiter, string][]).map(([k, name]) => (
             <button key={k} className={reiter === k ? "an" : ""} onClick={() => setReiter(k)}>{name}</button>
           ))}
         </nav>
@@ -90,11 +114,16 @@ function Hauptseite() {
 
       {fenster === "wetter" && wetter && <WetterDialog wetter={wetter} ort={einstellungen.ort} onSchliessen={zu} />}
       {fenster === "termin" && <TerminDialog key={bearbeiteTermin?.uid ?? "neu"} termin={bearbeiteTermin} onSpeichern={eintragen} onAendern={aendern} onSchliessen={zu} />}
-      {fenster === "einstellungen" && <Einstellungen titel={einstellungen.titel} ort={einstellungen.ort} onSpeichern={einstellungen.speichern} onSchliessen={zu} />}
+      {fenster === "einstellungen" && <Einstellungen titel={einstellungen.titel} ort={einstellungen.ort} onSpeichern={einstellungen.speichern} onSchliessen={zu}
+        muell={muell.liste} onMuellImport={muell.importieren}
+        nacht={einstellungen.nacht} sonne={wetter?.sonne} onNachtSpeichern={(z) => einstellungen.teilSpeichern({ nacht: z })} onNachtTesten={nacht.testen} />}
+      {fenster === "oel" && <Dialog titel="Öltank" onSchliessen={zu}>{oeltank}</Dialog>}
       {fenster === "vorraete" && (
         <Dialog titel="Unsere Vorräte" onSchliessen={zu}><Vorraete liste={vorraete.liste} aendern={vorraete.aendern} speichern={vorraete.speichern} loeschen={vorraete.loeschen} /></Dialog>
       )}
       {fenster === "heizung" && <Dialog titel="Unser Zuhause" unterzeile="Heizlog" onSchliessen={zu}><Heizung /></Dialog>}
+      {nacht.stufe === "abend" && <div className="dimmer" aria-hidden="true" />}
+      {nacht.stufe === "nacht" && <Nachtbild jetzt={jetzt} muell={muell.liste} onWecken={nacht.wecken} />}
     </div>
     </PersonenAnbieter>
   );

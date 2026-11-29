@@ -8,8 +8,14 @@ import {
   beispielTermine,
   beispielVorraete,
   beispielWetter,
+  beispielMuell,
+  beispielZettel,
+  beispielOel,
+  beispielTemperaturen,
+  beispielKlima,
 } from "../daten/beispiel";
-import { PERSONEN, type Eintrag, type NeuerTermin, type Person, type Termin, type TerminAktion, type Vorrat, type Wetter } from "../typen";
+import { PERSONEN, type Klimatag, type Tagestemp, type Ablesung, type Eintrag, type Muelltermin, type Nachtzeiten, type NeuerTermin, type Person, type Tank, type Termin, type TerminAktion, type Vorrat, type Wetter, type Zettel } from "../typen";
+import { muellAusIcs } from "../logik/muell";
 import { useLiveTabelle } from "./useLiveTabelle";
 import { ausklappen, isoDatum, plusTage } from "../logik/termine";
 
@@ -143,7 +149,9 @@ export function useWetter(): Wetter | null {
 }
 
 // ---------- Einstellungen ----------
-type EinstellungenZeile = { id: number; personen: Record<Person, string>; titel?: string; ort?: string };
+type EinstellungenZeile = { id: number; personen: Record<Person, string>; titel?: string; ort?: string; tank?: Tank; nacht?: Nachtzeiten };
+export const STANDARD_TANK: Tank = { liter: 4300, cm: 150, form: "rechteck", reserve: 500 };
+export const STANDARD_NACHT: Nachtzeiten = { modus: "sonne", versatz: 30, dimmen: "20:00", nacht: "22:30", morgen: "06:00" };
 export type Allgemein = { personen: Record<Person, string>; titel: string; ort: string };
 
 export function useEinstellungen() {
@@ -153,6 +161,8 @@ export function useEinstellungen() {
   // Überschrift und Ort stehen in Supabase, nicht im Code – so bleibt das Repository neutral
   const titel = daten[0]?.titel || "Unsere Familie";
   const ort = daten[0]?.ort ?? "";
+  const tank = { ...STANDARD_TANK, ...daten[0]?.tank };
+  const nacht = { ...STANDARD_NACHT, ...daten[0]?.nacht };
 
   // Liefert null bei Erfolg, sonst die Fehlermeldung
   async function speichern(neu: Allgemein): Promise<string | null> {
@@ -164,7 +174,17 @@ export function useEinstellungen() {
     return error ? error.message : null;
   }
 
-  return { namen, titel, ort, speichern };
+  // Einzelne Teile speichern (Tank, Nachtzeiten), ohne den Rest anzufassen
+  async function teilSpeichern(teil: { tank?: Tank; nacht?: Nachtzeiten }): Promise<string | null> {
+    if (!supabase) {
+      setDemo([{ ...(daten[0] ?? { id: 1, personen: standard }), ...teil }]);
+      return null;
+    }
+    const { error } = await supabase.from("einstellungen").update(teil).eq("id", 1);
+    return error ? error.message : null;
+  }
+
+  return { namen, titel, ort, tank, nacht, speichern, teilSpeichern };
 }
 
 // ---------- Uhrzeit, die sich alle 20 Sekunden aktualisiert ----------
@@ -216,4 +236,80 @@ export function useAbgleich() {
   }
 
   return { laeuft, fehler, starten };
+}
+
+// ---------- Müllkalender ----------
+export function useMuell() {
+  const { daten: liste, setDemo, fehler } = useLiveTabelle<Muelltermin>("muell", beispielMuell, "datum");
+
+  // „Steht draußen“: für alle Geräte ausblenden
+  async function rausgestellt(termine: Muelltermin[]) {
+    const ids = termine.map((t) => t.id);
+    if (supabase) await supabase.from("muell").update({ rausgestellt: true }).in("id", ids);
+    else setDemo(liste.map((m) => (ids.includes(m.id) ? { ...m, rausgestellt: true } : m)));
+  }
+
+  // Kalenderdatei einlesen und alle Termine ersetzen. Liefert eine Meldung.
+  async function importieren(text: string): Promise<{ ok: boolean; meldung: string }> {
+    const neu = muellAusIcs(text);
+    if (!neu.length) return { ok: false, meldung: "In der Datei habe ich keine Abfuhrtermine gefunden." };
+    const zeitraum = `${neu[0].datum.split("-").reverse().join(".")} bis ${neu[neu.length - 1].datum.split("-").reverse().join(".")}`;
+    if (!supabase) {
+      setDemo(neu.map((n) => ({ ...n, id: crypto.randomUUID(), rausgestellt: false })));
+      return { ok: true, meldung: `${neu.length} Termine übernommen (${zeitraum}).` };
+    }
+    const weg = await supabase.from("muell").delete().gte("datum", "1900-01-01");
+    if (weg.error) return { ok: false, meldung: weg.error.message };
+    const rein = await supabase.from("muell").insert(neu);
+    if (rein.error) return { ok: false, meldung: rein.error.message };
+    return { ok: true, meldung: `${neu.length} Termine übernommen (${zeitraum}).` };
+  }
+
+  return { liste, rausgestellt, importieren, fehler };
+}
+
+// ---------- Pinnwand ----------
+export function usePinnwand() {
+  const { daten, setDemo, fehler } = useLiveTabelle<Zettel>("zettel", beispielZettel, "created_at");
+  const heute = isoDatum(new Date());
+  // Abgelaufene Zettel ausblenden (der Hausserver räumt sie später auf), neueste zuerst
+  const liste = daten.filter((z) => !z.bis || z.bis >= heute).reverse();
+
+  async function anheften(text: string, person: Person, bis: string | null) {
+    const t = text.trim();
+    if (!t) return;
+    if (supabase) await supabase.from("zettel").insert({ text: t, person, bis });
+    else setDemo([...daten, { id: crypto.randomUUID(), text: t, person, bis, created_at: new Date().toISOString() }]);
+  }
+
+  async function abhaengen(z: Zettel) {
+    if (supabase) await supabase.from("zettel").delete().eq("id", z.id);
+    else setDemo(daten.filter((x) => x.id !== z.id));
+  }
+
+  return { liste, anheften, abhaengen, fehler };
+}
+
+// ---------- Öltank ----------
+export function useOeltank() {
+  const { daten: liste, setDemo, fehler } = useLiveTabelle<Ablesung>("oeltank", beispielOel, "datum");
+
+  async function eintragen(datum: string, cm: number) {
+    if (supabase) await supabase.from("oeltank").insert({ datum, cm });
+    else setDemo([...liste, { id: crypto.randomUUID(), datum, cm, created_at: new Date().toISOString() }]);
+  }
+
+  async function loeschen(a: Ablesung) {
+    if (supabase) await supabase.from("oeltank").delete().eq("id", a.id);
+    else setDemo(liste.filter((x) => x.id !== a.id));
+  }
+
+  return { liste, eintragen, loeschen, fehler };
+}
+
+// ---------- Außentemperaturen für die Öl-Prognose (schreibt der Hausserver) ----------
+export function useTemperaturen() {
+  const { daten: werte } = useLiveTabelle<Tagestemp>("aussentemp", beispielTemperaturen, "datum");
+  const { daten: klima } = useLiveTabelle<Klimatag>("klima", beispielKlima, "tag");
+  return React.useMemo(() => ({ werte, klima }), [werte, klima]);
 }

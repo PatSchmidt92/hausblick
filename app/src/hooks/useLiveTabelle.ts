@@ -10,6 +10,8 @@ import { supabase } from "../daten/supabase";
 export function useLiveTabelle<T>(tabelle: string, demoDaten: T[], sortierung?: string) {
   const [daten, setDaten] = React.useState<T[]>(supabase ? [] : demoDaten);
   const [fehler, setFehler] = React.useState<string | null>(null);
+  // Eigener Kanalname je Hook – so darf dieselbe Tabelle an zwei Stellen geladen werden
+  const kanalName = React.useId();
 
   React.useEffect(() => {
     const db = supabase;
@@ -28,14 +30,14 @@ export function useLiveTabelle<T>(tabelle: string, demoDaten: T[], sortierung?: 
 
     laden();
     const kanal = db
-      .channel("live-" + tabelle)
+      .channel("live-" + tabelle + kanalName)
       .on("postgres_changes", { event: "*", schema: "public", table: tabelle }, () => laden())
       .subscribe();
 
     return () => {
       db.removeChannel(kanal);
     };
-  }, [tabelle, sortierung]);
+  }, [tabelle, sortierung, kanalName]);
 
   return { daten, setDemo: setDaten, fehler };
 }

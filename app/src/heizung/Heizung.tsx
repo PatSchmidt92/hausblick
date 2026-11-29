@@ -128,7 +128,7 @@ export function Heizung() {
 }
 
 // Kleine Kachel für die Startseite: Raumtemperaturen auf einen Blick
-export function ZuhauseKachel(props: { onOeffnen: () => void }) {
+export function ZuhauseKachel(props: { onOeffnen: () => void; oel?: { liter: number; reichtBis: string | null; knapp: boolean } | null; onOel?: () => void }) {
   const [st, setSt] = React.useState<Status | null>(null);
   React.useEffect(() => {
     const holen = () => holeStatus().then(setSt).catch(() => setSt(null));
@@ -138,23 +138,34 @@ export function ZuhauseKachel(props: { onOeffnen: () => void }) {
   }, []);
 
   return (
-    <button className="karte kachel zuhause-kachel" onClick={props.onOeffnen} aria-label="Heizung öffnen">
-      <span className="kachel-kopf"><span className="kachel-titel">Unser Zuhause</span><span aria-hidden="true">›</span></span>
-      {st ? (
-        <span className="raumwerte">
-          {st.raeume.slice(0, 4).map((r) => {
-            const t = raumTemperatur(r);
-            return (
-              <span key={r.id} className="raumwert">
-                <small>{r.name}{t.amVentil && " · am Heizkörper"}</small>
-                <b>{t.wert == null ? "–" : t.wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C</b>
-              </span>
-            );
-          })}
-        </span>
-      ) : (
-        <span className="leise">Heizlog nicht erreichbar</span>
+    <div className="karte zuhause-kachel">
+      <button className="kachel" onClick={props.onOeffnen} aria-label="Heizung öffnen">
+        <span className="kachel-kopf"><span className="kachel-titel">Unser Zuhause</span><span aria-hidden="true">›</span></span>
+        {st ? (
+          <span className="raumwerte">
+            {st.raeume.slice(0, 4).map((r) => {
+              const t = raumTemperatur(r);
+              return (
+                <span key={r.id} className="raumwert">
+                  <small>{r.name}{t.amVentil && " · am Heizkörper"}</small>
+                  <b>{t.wert == null ? "–" : t.wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C</b>
+                </span>
+              );
+            })}
+          </span>
+        ) : (
+          <span className="leise">Heizlog nicht erreichbar</span>
+        )}
+      </button>
+      {props.onOel && (
+        <button className={"oel-zeile-kachel" + (props.oel?.knapp ? " knapp" : "")} onClick={props.onOel}>
+          <span aria-hidden="true">🛢️</span>
+          {props.oel
+            ? <span>Öl: <b>≈ {(Math.round(props.oel.liter / 10) * 10).toLocaleString("de-DE")} l</b>{props.oel.reichtBis && <> · reicht bis ca. {new Date(props.oel.reichtBis + "T12:00:00").toLocaleDateString("de-DE", { month: "long", year: "numeric" })}</>}</span>
+            : <span>Öltank: Füllstand eintragen</span>}
+          <span aria-hidden="true">›</span>
+        </button>
       )}
-    </button>
+    </div>
   );
 }

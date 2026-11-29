@@ -1,12 +1,11 @@
 // Beispieldaten für den Demo-Modus (ohne Supabase).
-import type { Eintrag, Termin, Vorrat, Wetter } from "../typen";
-import { isoDatum, wocheVon } from "../logik/termine";
+import type { Ablesung, Eintrag, Klimatag, Muelltermin, Tagestemp, Termin, Vorrat, Wetter, Zettel } from "../typen";
+import { isoDatum, plusTage, wocheVon } from "../logik/termine";
 
 const w = wocheVon(new Date()).map(isoDatum); // w[0] = Montag dieser Woche
 
 export const beispielTermine: Termin[] = [
   { uid: "1", titel: "Kinderturnen", datum: w[0], zeit: "16:00", bis: "17:00", person: "maus" },
-  { uid: "2", titel: "Gelber Sack raus", datum: w[0], zeit: "19:00", bis: "20:00", person: "familie" },
   { uid: "3", titel: "Zahnarzt", datum: w[1], zeit: "10:30", bis: "11:30", person: "mama" },
   { uid: "4", titel: "Krafttraining", datum: w[1], zeit: "19:00", bis: "20:00", person: "papa" },
   { uid: "5", titel: "Spielgruppe", datum: w[2], zeit: "09:30", bis: "10:30", person: "maus" },
@@ -54,3 +53,49 @@ export const beispielWetter: Wetter = {
     return { datum, max: max as number, min: min as number, symbol: symbol as string, regen: regen as number, menge: menge as number };
   }),
 };
+
+// Müll: heute und morgen je etwas, damit man den Hinweis im Demo sieht
+const h = isoDatum(new Date());
+export const beispielMuell: Muelltermin[] = [
+  { id: "m1", datum: plusTage(h, 1), art: "gelb", name: "Gelbe Tonne", rausgestellt: false },
+  { id: "m2", datum: plusTage(h, 1), art: "bio", name: "Biotonne", rausgestellt: false },
+  { id: "m3", datum: plusTage(h, 4), art: "papier", name: "Altpapier", rausgestellt: false },
+  { id: "m4", datum: plusTage(h, 8), art: "rest", name: "Restmüll", rausgestellt: false },
+  { id: "m5", datum: plusTage(h, 11), art: "gelb", name: "Gelbe Tonne", rausgestellt: false },
+  { id: "m6", datum: plusTage(h, 11), art: "bio", name: "Biotonne", rausgestellt: false },
+];
+
+export const beispielZettel: Zettel[] = [
+  { id: "z1", text: "Paket für die Nachbarn liegt im Flur 📦", person: "mama", bis: plusTage(h, 1), created_at: "2026-01-01T08:00:00Z" },
+  { id: "z2", text: "Bin bis 20 Uhr beim Sport 💪", person: "papa", bis: h, created_at: "2026-01-01T09:00:00Z" },
+  { id: "z3", text: "Maus hat heute toll gegessen 🥦", person: "maus", bis: h, created_at: "2026-01-01T10:00:00Z" },
+];
+
+// Öl: alle zwei Wochen abgelesen, Anfang Oktober getankt
+export const beispielOel: Ablesung[] = [
+  [-75, 38], [-61, 35], [-55, 140], [-40, 137], [-26, 131], [-12, 124], [0, 117],
+].map(([tage, cm], i) => ({ id: "o" + i, datum: plusTage(h, tage), cm }));
+
+export const beispielWarnungen = [
+  {
+    id: "w1", schwere: "minor" as const, ereignis: "GLÄTTE", titel: "Amtliche WARNUNG vor GLÄTTE",
+    text: "Es tritt leichte Glätte durch überfrierende Nässe auf.", hinweis: "Achtung auf Gehwegen und Straßen.",
+    ab: new Date(Date.now() + 5 * 3600e3).toISOString(), bis: new Date(Date.now() + 17 * 3600e3).toISOString(),
+  },
+];
+
+beispielWetter.warnungen = beispielWarnungen;
+
+// Klima: grobe Jahreskurve für Mittelhessen (Januar ~1 °C, Juli ~19 °C)
+export const beispielKlima: Klimatag[] = [...Array(366)].map((_, i) => {
+  const d = new Date(Date.UTC(2024, 0, 1 + i));
+  const tag = d.toISOString().slice(5, 10);
+  return { tag, mittel: Math.round((10 - 9 * Math.cos(((i - 15) / 366) * 2 * Math.PI)) * 10) / 10 };
+});
+// Gemessen: die letzten 90 Tage etwas kälter als normal, dazu 7 Tage Vorhersage
+export const beispielTemperaturen: Tagestemp[] = [...Array(97)].map((_, i) => {
+  const datum = plusTage(h, i - 89);
+  const normal = beispielKlima.find((k) => k.tag === datum.slice(5))?.mittel ?? 8;
+  return { datum, mittel: Math.round((normal - 1 + Math.sin(i / 3) * 2.5) * 10) / 10, quelle: i > 89 ? "vorhersage" : "gemessen" };
+});
+beispielWetter.sonne = [0, 1, 2].map((k) => ({ datum: plusTage(h, k), auf: "07:58", unter: "16:27" }));
