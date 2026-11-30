@@ -5,13 +5,15 @@ import React from "react";
 import { istFlurDisplay } from "../logik/nacht";
 import { demoModus } from "../daten/supabase";
 
-type Ebene = "buchstaben" | "zahlen" | "emoji";
+type Ebene = "buchstaben" | "zahlen" | "zeichen" | "emoji";
 
 // Großbuchstabe – aber „ß“ bleibt „ß“ (toUpperCase macht sonst „SS“ daraus)
 const gross_ = (c: string) => (c === "ß" ? c : c.toUpperCase());
 
 const BUCHSTABEN = ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"];
-const ZAHLEN = ["1234567890", "-/:;()€&@\"", ".,?!'+=%#*_"];
+// Zusammen decken „123“ und „#+=“ alle Zeichen einer normalen Tastatur ab (wichtig für Passwörter)
+const ZAHLEN = ["1234567890", "-/:;()€&@\"", ".,?!'"];
+const ZEICHEN = ["[]{}#%^*+=", "_\\|~<>$£§°", ".,?!'`´"];
 const EMOJIS = "📦 🛒 💪 🍕 🎂 🚗 ❤️ 😴 🥦 🍼 🧸 🎉 ☕ 🍰 🏥 🐶 ⚽ 🎁 🧹 🧺 🔑 ☀️ 🌧️ ❄️ 👍 🙏 😂 😊 😘 🤒 📞 ✅".split(" ");
 
 // Felder, für die die Tastatur aufgeht (Datum/Uhrzeit haben eigene Auswahl-Rädchen)
@@ -125,7 +127,7 @@ export function Bildschirmtastatur() {
     </button>
   );
 
-  const zeilen = ebene === "buchstaben" ? BUCHSTABEN : ebene === "zahlen" ? ZAHLEN : null;
+  const zeilen = ebene === "buchstaben" ? BUCHSTABEN : ebene === "zahlen" ? ZAHLEN : ebene === "zeichen" ? ZEICHEN : null;
 
   return (
     <div className="tastatur" onPointerDown={(e) => e.preventDefault()} role="group" aria-label="Bildschirmtastatur">
@@ -133,6 +135,8 @@ export function Bildschirmtastatur() {
         zeilen.map((z, i) => (
           <div key={i} className="t-zeile">
             {i === 2 && ebene === "buchstaben" && taste(gross === "fest" ? "⇪" : "⇧", () => setGross(gross === "aus" ? "einmal" : gross === "einmal" ? "fest" : "aus"), "t-breit" + (gross !== "aus" ? " t-an" : ""))}
+            {i === 2 && ebene === "zahlen" && taste("#+=", () => setEbene("zeichen"), "t-breit")}
+            {i === 2 && ebene === "zeichen" && taste("123", () => setEbene("zahlen"), "t-breit")}
             {[...z].map((c) => taste(ebene === "buchstaben" && gross !== "aus" ? gross_(c) : c, () => schreiben(c), "", false))}
             {i === 2 && taste("⌫", loeschen, "t-breit", true)}
           </div>
