@@ -7,6 +7,7 @@ import { MuellBand } from "./komponenten/Muell";
 import { Pinnwand } from "./komponenten/Pinnwand";
 import { Oeltank } from "./komponenten/Oeltank";
 import { Nachtbild, useNachtmodus } from "./komponenten/Nachtmodus";
+import { Bildschirmtastatur } from "./komponenten/Bildschirmtastatur";
 import { PersonenAnbieter } from "./daten/personen";
 import { Einstellungen } from "./komponenten/Einstellungen";
 import type { Termin } from "./typen";
@@ -149,8 +150,11 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (demoModus) return <Hauptseite />;
-  if (session === undefined) return <div className="leer">Lade …</div>;
-  if (session === null) return <Login />;
-  return <Hauptseite />;
+  const inhalt = demoModus ? <Hauptseite /> : session === undefined ? <div className="leer">Lade …</div> : session === null ? <Login /> : <Hauptseite />;
+  return (
+    <>
+      {inhalt}
+      <Bildschirmtastatur />
+    </>
+  );
 }

@@ -2,7 +2,7 @@
 import React from "react";
 import type { Muelltermin, Person, Termin } from "../typen";
 import { muellAm } from "../logik/muell";
-import { Tonne } from "./Muell";
+import { TonneMitTipp } from "./Muell";
 import { usePersonen } from "../daten/personen";
 import { TAGE, isoDatum, sichtbareTermine, termineAm, wocheVon } from "../logik/termine";
 
@@ -31,8 +31,8 @@ function TagKarte(props: { name: string; datum: Date; heute: boolean; termine: T
         <span className="tag-nr">{props.datum.getDate()}</span>
       </div>
       {props.muell.length > 0 && (
-        <span className="tag-muell" title={props.muell.map((m) => m.name).join(", ")}>
-          {props.muell.map((m) => <Tonne key={m.id} art={m.art} groesse={20} />)}
+        <span className="tag-muell">
+          {props.muell.map((m) => <TonneMitTipp key={m.id} termin={m} groesse={22} />)}
         </span>
       )}
       {props.heute && <span className="heute-badge">Heute</span>}
