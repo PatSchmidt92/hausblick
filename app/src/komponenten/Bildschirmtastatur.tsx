@@ -7,6 +7,9 @@ import { demoModus } from "../daten/supabase";
 
 type Ebene = "buchstaben" | "zahlen" | "emoji";
 
+// Großbuchstabe – aber „ß“ bleibt „ß“ (toUpperCase macht sonst „SS“ daraus)
+const gross_ = (c: string) => (c === "ß" ? c : c.toUpperCase());
+
 const BUCHSTABEN = ["qwertzuiopü", "asdfghjklöä", "yxcvbnmß"];
 const ZAHLEN = ["1234567890", "-/:;()€&@\"", ".,?!'+=%#*_"];
 const EMOJIS = "📦 🛒 💪 🍕 🎂 🚗 ❤️ 😴 🥦 🍼 🧸 🎉 ☕ 🍰 🏥 🐶 ⚽ 🎁 🧹 🧺 🔑 ☀️ 🌧️ ❄️ 👍 🙏 😂 😊 😘 🤒 📞 ✅".split(" ");
@@ -77,7 +80,7 @@ export function Bildschirmtastatur() {
   function schreiben(text: string) {
     const [a, b] = auswahl(el);
     let t = text;
-    if (ebene === "buchstaben" && gross !== "aus") t = t.toUpperCase();
+    if (ebene === "buchstaben" && gross !== "aus") t = gross_(t);
     const max = el.maxLength > 0 ? el.maxLength : Infinity;
     const neu = (el.value.slice(0, a) + t + el.value.slice(b)).slice(0, max);
     setzeWert(el, neu);
@@ -130,7 +133,7 @@ export function Bildschirmtastatur() {
         zeilen.map((z, i) => (
           <div key={i} className="t-zeile">
             {i === 2 && ebene === "buchstaben" && taste(gross === "fest" ? "⇪" : "⇧", () => setGross(gross === "aus" ? "einmal" : gross === "einmal" ? "fest" : "aus"), "t-breit" + (gross !== "aus" ? " t-an" : ""))}
-            {[...z].map((c) => taste(ebene === "buchstaben" && gross !== "aus" ? c.toUpperCase() : c, () => schreiben(c), "", false))}
+            {[...z].map((c) => taste(ebene === "buchstaben" && gross !== "aus" ? gross_(c) : c, () => schreiben(c), "", false))}
             {i === 2 && taste("⌫", loeschen, "t-breit", true)}
           </div>
         ))
