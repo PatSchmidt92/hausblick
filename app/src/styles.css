@@ -432,3 +432,30 @@ body.tastatur-offen .login, body.tastatur-offen .leer { padding-bottom: var(--ta
 .tonne-tipp:focus-visible { outline: 2px solid var(--akzent); }
 .tipp-blase { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 20; background: var(--tipp); padding: 0.3rem 0.7rem; border-radius: 0.7rem; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(80, 50, 40, 0.2); pointer-events: none; }
 .tipp-blase::after { content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--tipp); }
+
+/* ---------- Display/PC: alles passt auf einen Bildschirm, nichts wird unten abgeschnitten ----------
+   Die Seite ist genau so hoch wie das Fenster. Wird es eng, scrollen nur die einzelnen Tage
+   und die Seitenleiste in sich – die Personen-Leiste unter der Woche bleibt immer sichtbar. */
+@media (min-width: 1101px) {
+  .seite:not(.handy) { height: 100vh; min-height: 0; overflow: clip; } /* clip statt hidden: lässt sich auch per Skript nicht verschieben */
+  .seite:not(.handy) main.haupt,
+  .seite:not(.handy) main.haupt > .links,
+  .seite:not(.handy) .woche-bereich,
+  .seite:not(.handy) .woche { min-height: 0; }
+  .seite:not(.handy) .tag { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .seite:not(.handy) .seitenleiste { min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 0.4rem; }
+  .seite:not(.handy) .seitenleiste > * { flex: none; }
+  body.tastatur-offen .seite:not(.handy) { height: calc(100vh - var(--tastatur-hoehe)); padding-bottom: 1rem; }
+}
+/* Schmale Tagesspalten (Flur-Display): Uhrzeit und Titel etwas kleiner, damit weniger umbricht */
+@media (max-width: 1500px) {
+  .seite:not(.handy) .termin-zeit { font-size: 0.82rem; }
+  .seite:not(.handy) .termin-titel { font-size: 1.1rem; }
+  .seite:not(.handy) .tag { padding: 0.8rem 0.4rem; }
+  /* Personen-Leiste und „+ Termin“ in eine Zeile */
+  .seite:not(.handy) .woche-fuss { flex-wrap: nowrap; }
+  .seite:not(.handy) .woche-fuss .filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .seite:not(.handy) .woche-fuss .filter-chip { min-height: 44px; padding: 0.2rem 0.8rem; }
+  .seite:not(.handy) .woche-fuss .knopf.gross { flex: none; font-size: 1.05rem; padding: 0.4rem 1.1rem; min-height: 48px; }
+}
+.seitenleiste form, .seitenleiste input { scroll-margin-top: 2.6rem; }
