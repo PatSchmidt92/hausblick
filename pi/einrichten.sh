@@ -93,15 +93,7 @@ flags="--kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubbl
 neustart=""; command -v lwrespawn >/dev/null && neustart="$(command -v lwrespawn) "
 case "$oberflaeche" in
   labwc)
-    mkdir -p ~/.config/labwc
-    datei=~/.config/labwc/autostart
-    [ -f "$datei" ] && cp "$datei" "$datei.vorher"
-    {
-      echo "# Hausblick – von pi/einrichten.sh geschrieben"
-      echo "command -v squeekboard >/dev/null && squeekboard &"
-      echo "${neustart}$browser $flags --ozone-platform=wayland --enable-wayland-ime $url &"
-    } > "$datei"
-    ok "Autostart: $datei" ;;
+    bash "$ORDNER/pi/kiosk-autostart.sh" | sed 's/^/  /' ;;
   wayfire)
     datei=~/.config/wayfire.ini
     touch "$datei"
