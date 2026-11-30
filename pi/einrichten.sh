@@ -123,7 +123,6 @@ elif command -v raspi-config >/dev/null; then
   sudo raspi-config nonint do_boot_behaviour B4 && ok "Startet mit Desktop und meldet $ich automatisch an"
   sudo raspi-config nonint do_blanking 1 && ok "Bildschirm geht nicht mehr von selbst aus"
 fi
-command -v squeekboard >/dev/null || { info "Bildschirmtastatur (squeekboard) wird installiert"; sudo apt-get install -y --no-install-recommends squeekboard >/dev/null && ok "squeekboard installiert" || info "squeekboard nicht verfügbar – testen wir am Montag"; }
 
 schritt "7/7 Fertig"
 ok "Montag: Kabel an HDMI0 (neben dem Stromanschluss), USB für Touch, dann: sudo reboot"
