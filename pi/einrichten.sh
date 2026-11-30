@@ -89,7 +89,7 @@ schritt "6/7 Kioskmodus"
 url="http://localhost:8080"
 # --password-store=basic: keine Schlüsselbund-Abfrage nach der automatischen Anmeldung
 # --enable-wayland-ime: damit die Bildschirmtastatur in Eingabefeldern aufgeht
-flags="--kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble --password-store=basic --force-device-scale-factor=1.5"
+flags="--kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble --password-store=basic --force-device-scale-factor=1.25"
 neustart=""; command -v lwrespawn >/dev/null && neustart="$(command -v lwrespawn) "
 case "$oberflaeche" in
   labwc)

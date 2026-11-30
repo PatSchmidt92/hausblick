@@ -148,10 +148,10 @@ Touchscreen anschließen: Bild über Micro-HDMI an **HDMI0** (neben der Stromver
 Bei Raspberry Pi OS mit Desktop (labwc) startet Chromium so automatisch im Vollbild – in `~/.config/labwc/autostart` eintragen:
 
 ```
-chromium --kiosk --noerrdialogs --disable-infobars --force-device-scale-factor=1.5 http://localhost:8080 &
+chromium --kiosk --noerrdialogs --disable-infobars --force-device-scale-factor=1.25 http://localhost:8080 &
 ```
 
-`--force-device-scale-factor=1.5` vergrößert alles wie die Windows-Einstellung „150 %“. So sieht das Display genauso aus wie beim Testen am PC mit dem Monitor auf 150 %. Wirkt dir alles zu groß oder zu klein, ändere nur diese Zahl (z. B. 1.25 oder 1.75).
+`--force-device-scale-factor=1.25` vergrößert alles um 25 % (auf einem Full-HD-Monitor bleiben 1536×864 Punkte Platz). Wirkt dir alles zu groß oder zu klein, ändere nur diese Zahl (z. B. 1.5) – mit `pi/kiosk-autostart.sh` geht das so: `SKALIERUNG=1.5 bash pi/kiosk-autostart.sh`.
 
 Je nach OS-Version heißt der Browser `chromium` oder `chromium-browser`. Beim ersten Start meldest du dich am Display einmal an, danach merkt es sich die Anmeldung.
 
