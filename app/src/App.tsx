@@ -74,7 +74,7 @@ function Hauptseite() {
   const baender = (
     <>
       <MuellBand liste={muell.liste} jetzt={jetzt} onRaus={muell.rausgestellt} />
-      {fehlerText && <div className="hinweis-band">{fehlerText === abgleich.fehler ? fehlerText : "Verbindungsproblem: " + fehlerText}</div>}
+      {fehlerText && <div className="hinweis-band">{fehlerText === abgleich.fehler || fehlerText.startsWith("Keine Verbindung") ? fehlerText : "Verbindungsproblem: " + fehlerText}</div>}
     </>
   );
 
