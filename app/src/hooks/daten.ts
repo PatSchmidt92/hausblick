@@ -13,8 +13,9 @@ import {
   beispielOel,
   beispielTemperaturen,
   beispielKlima,
+  beispielTurniere,
 } from "../daten/beispiel";
-import { PERSONEN, type Klimatag, type Tagestemp, type Ablesung, type Eintrag, type Muelltermin, type Nachtzeiten, type NeuerTermin, type Person, type Tank, type Termin, type TerminAktion, type Vorrat, type Wetter, type Zettel } from "../typen";
+import { PERSONEN, type Klimatag, type Tagestemp, type Ablesung, type Eintrag, type Muelltermin, type Nachtzeiten, type NeuerTermin, type Person, type SportTurnier, type Tank, type Termin, type TerminAktion, type Vorrat, type Wetter, type Zettel } from "../typen";
 import { muellAusIcs } from "../logik/muell";
 import { useLiveTabelle } from "./useLiveTabelle";
 import { ausklappen, isoDatum, plusTage } from "../logik/termine";
@@ -312,4 +313,10 @@ export function useTemperaturen() {
   const { daten: werte } = useLiveTabelle<Tagestemp>("aussentemp", beispielTemperaturen, "datum");
   const { daten: klima } = useLiveTabelle<Klimatag>("klima", beispielKlima, "tag");
   return React.useMemo(() => ({ werte, klima }), [werte, klima]);
+}
+
+// ---------- Sport-Turnier (Darts-WM) ----------
+export function useTurnier(id: string) {
+  const { daten } = useLiveTabelle<SportTurnier>("sport_turnier", beispielTurniere);
+  return daten.find((t) => t.id === id) ?? null;
 }
