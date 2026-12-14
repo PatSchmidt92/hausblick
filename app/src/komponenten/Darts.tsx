@@ -5,7 +5,8 @@ import type { DartsSpiel, DartsSpieler, SportTurnier } from "../typen";
 import { RUNDEN, fertig, flagge, naechsterTag, sessionsAm, uhrzeit } from "../logik/darts";
 import { isoDatum, plusTage } from "../logik/termine";
 
-const nachname = (n: string) => n.split(" ").slice(-1)[0];
+const nachname = (s: DartsSpieler) => (s.offen ? s.name : s.name.split(" ").slice(-1)[0]);
+const anwurf = (s: DartsSpiel) => s.uhrzeit ?? uhrzeit(s.beginn);
 const tagText = (iso: string, jetzt: Date) => {
   const heute = isoDatum(jetzt);
   if (iso === heute) return "Heute";
@@ -41,18 +42,20 @@ export function DartsBand(props: { turnier: SportTurnier; jetzt: Date; onOeffnen
   let inhalt: React.ReactNode;
   if (live.length) {
     inhalt = live.slice(0, 2).map((s) => (
-      <span key={s.id} className="darts-live"><i className="live-punkt" />{nachname(s.a.name)} <b>{s.saetzeA ?? 0}:{s.saetzeB ?? 0}</b> {nachname(s.b.name)}</span>
+      <span key={s.id} className="darts-live"><i className="live-punkt" />{nachname(s.a)} <b>{s.saetzeA ?? 0}:{s.saetzeB ?? 0}</b> {nachname(s.b)}</span>
     ));
   } else if (offenHeute.length) {
-    const naechste = offenHeute[0].beginn;
-    const paare = offenHeute.filter((s) => s.beginn === naechste);
-    inhalt = <span><b>Heute {uhrzeit(naechste)}:</b> {paare.slice(0, 2).map((s) => `${nachname(s.a.name)} – ${nachname(s.b.name)}`).join(" · ")}{paare.length > 2 && ` +${paare.length - 2}`}</span>;
+    const naechste = offenHeute[0];
+    const danach = offenHeute.slice(1, 3);
+    inhalt = <span><b>{anwurf(naechste)}:</b> {nachname(naechste.a)} – {nachname(naechste.b)}{danach.map((s) => <span key={s.id} className="darts-danach"> · {anwurf(s)} {nachname(s.a)} – {nachname(s.b)}</span>)}</span>;
   } else if (heute.length) {
     const letzte = heute[heute.length - 1].spiele.filter(fertig).slice(-1)[0];
-    inhalt = <span><b>Heute fertig.</b>{letzte && <> Zuletzt: {nachname(letzte.a.name)} {letzte.saetzeA}:{letzte.saetzeB} {nachname(letzte.b.name)}</>}</span>;
+    inhalt = <span><b>Heute fertig.</b>{letzte && <> Zuletzt: {nachname(letzte.a)} {letzte.saetzeA}:{letzte.saetzeB} {nachname(letzte.b)}</>}</span>;
   } else if (tag) {
     const erstes = turnier.spiele.filter((s) => isoDatum(new Date(s.beginn)) === tag).sort((a, b) => a.beginn.localeCompare(b.beginn))[0];
-    inhalt = <span><b>Spielpause.</b> Weiter {tagText(tag, jetzt).toLowerCase() === "morgen" ? "morgen" : "am " + tagText(tag, jetzt)}, {uhrzeit(erstes.beginn)} Uhr</span>;
+    inhalt = tagText(tag, jetzt) === "Morgen"
+      ? <span><b>Morgen {anwurf(erstes)}:</b> {nachname(erstes.a)} – {nachname(erstes.b)}</span>
+      : <span><b>Spielpause.</b> Weiter am {tagText(tag, jetzt)}, {anwurf(erstes)} Uhr</span>;
   } else {
     const finale = turnier.spiele.find((s) => s.runde === 7 && fertig(s));
     if (!finale) return null;
@@ -73,14 +76,14 @@ export function DartsBand(props: { turnier: SportTurnier; jetzt: Date; onOeffnen
 function Spieler(props: { s: DartsSpieler; gewonnen: boolean; verloren: boolean; rechts?: boolean }) {
   const { s } = props;
   return (
-    <span className={"darts-spieler" + (props.rechts ? " rechts" : "") + (props.gewonnen ? " sieger" : "") + (props.verloren ? " raus" : "") + (s.land === "DE" ? " deutsch" : "")}>
+    <span className={"darts-spieler" + (props.rechts ? " rechts" : "") + (props.gewonnen ? " sieger" : "") + (props.verloren ? " raus" : "") + (s.land === "DE" ? " deutsch" : "") + (s.offen ? " offen" : "")}>
       <span className="flagge">{flagge(s.land)}</span>
-      <span className="name">{s.name}{s.setzung && <small> ({s.setzung})</small>}</span>
+      <span className="name">{s.offen && s.name !== "offen" ? "Sieger " + s.name : s.name}{s.setzung && <small> ({s.setzung})</small>}</span>
     </span>
   );
 }
 
-function SpielZeile(props: { s: DartsSpiel; mitZeit?: boolean }) {
+function SpielZeile(props: { s: DartsSpiel; mitTag?: boolean }) {
   const { s } = props;
   const ende = fertig(s);
   const aGew = ende && (s.saetzeA ?? 0) > (s.saetzeB ?? 0);
@@ -90,7 +93,8 @@ function SpielZeile(props: { s: DartsSpiel; mitZeit?: boolean }) {
     <div className={"darts-spiel" + (s.live ? " live" : "")}>
       <Spieler s={s.a} gewonnen={aGew} verloren={bGew} />
       <span className="darts-stand">
-        {begonnen ? <span>{s.saetzeA ?? 0}<i>:</i>{s.saetzeB ?? 0}</span> : <small>{props.mitZeit ? uhrzeit(s.beginn) : "–:–"}</small>}
+        {props.mitTag && !begonnen && <small className="darts-tag">{new Date(s.beginn).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })}</small>}
+        {begonnen ? <span>{s.saetzeA ?? 0}<i>:</i>{s.saetzeB ?? 0}</span> : <small>{anwurf(s)}</small>}
         {s.live && <em><i className="live-punkt" />live</em>}
       </span>
       <Spieler s={s.b} gewonnen={bGew} verloren={aGew} rechts />
@@ -142,12 +146,12 @@ export function DartsFenster(props: { turnier: SportTurnier; jetzt: Date; demo?:
           <h3 className="darts-runde-titel">{RUNDEN[runde].name} <small className="leise">· Best of {RUNDEN[runde].bestOf} Sätze</small></h3>
           <section className="darts-session">
             {turnier.spiele.filter((s) => s.runde === runde).sort((a, b) => a.beginn.localeCompare(b.beginn))
-              .map((s) => <SpielZeile key={s.id} s={s} mitZeit />)}
+              .map((s) => <SpielZeile key={s.id} s={s} mitTag />)}
           </section>
         </>
       )}
       <p className="leise darts-fuss">
-        {props.demo ? "Beispieldaten" : "Stand " + new Date(turnier.aktualisiert).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"}
+        {props.demo ? "Beispieldaten" : "Quelle: darts1.de · Stand " + new Date(turnier.aktualisiert).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"}
         {" · "}Zeiten in deutscher Zeit
       </p>
     </div>

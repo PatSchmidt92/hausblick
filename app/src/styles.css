@@ -491,6 +491,8 @@ body.tastatur-offen .login, body.tastatur-offen .leer { padding-bottom: var(--ta
 .darts-spieler .flagge { font-size: 1.2rem; }
 .darts-spieler.sieger .name { font-weight: 800; }
 .darts-spieler.raus { opacity: 0.5; }
+.darts-spieler.offen .name { font-style: italic; color: var(--leise); font-weight: 600; }
+.darts-stand .darts-tag { font-size: 0.75rem; }
 .darts-spieler.deutsch .name { text-decoration: underline 3px #ffd77a; text-underline-offset: 4px; }
 .darts-stand { display: flex; flex-direction: column; align-items: center; min-width: 4.2rem; font-family: "Fredoka", sans-serif; font-size: 1.4rem; font-weight: 600; line-height: 1.1; }
 .darts-stand i { font-style: normal; padding: 0 0.15rem; color: var(--leise); }
@@ -498,5 +500,6 @@ body.tastatur-offen .login, body.tastatur-offen .leer { padding-bottom: var(--ta
 .darts-stand em { font-style: normal; font-family: "Nunito", sans-serif; font-size: 0.75rem; font-weight: 800; color: #d33; text-transform: uppercase; }
 .darts-runden button { font-size: 0.95rem; }
 .darts-fuss { font-size: 0.85rem; text-align: center; }
+@media (max-width: 1300px) { .darts-danach { display: none; } }
 @media (max-width: 760px) { .darts-band { font-size: 0.95rem; } .darts-band-titel { display: none; } .darts-spiel { gap: 0.4rem; padding: 0.5rem 0.6rem; font-size: 0.92rem; } .darts-stand { min-width: 3rem; font-size: 1.2rem; } }
 @media (prefers-reduced-motion: reduce) { .live-punkt { animation: none; } }

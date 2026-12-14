@@ -135,11 +135,12 @@ export type Tank = {
 export type Nachtzeiten = { modus: "sonne" | "uhrzeit"; versatz: number; dimmen: string; nacht: string; morgen: string };
 
 // Sport-Turnier zum Mitverfolgen (z. B. Darts-WM), schreibt der Hausserver
-export type DartsSpieler = { name: string; setzung?: number; land?: string };
+export type DartsSpieler = { name: string; setzung?: number; land?: string; offen?: boolean }; // offen = Sieger aus einem früheren Spiel
 export type DartsSpiel = {
   id: string;
   runde: number;      // 1 … 7 (7 = Finale)
   beginn: string;     // Beginn der Session (ISO)
+  uhrzeit?: string;   // geplanter Anwurf dieses Spiels, z. B. "21:15"
   a: DartsSpieler; b: DartsSpieler;
   saetzeA?: number; saetzeB?: number;
   live?: boolean;
