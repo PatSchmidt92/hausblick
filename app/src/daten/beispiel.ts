@@ -1,5 +1,5 @@
 // Beispieldaten für den Demo-Modus (ohne Supabase).
-import type { Ablesung, Eintrag, Klimatag, Muelltermin, Tagestemp, Termin, Vorrat, Wetter, Zettel } from "../typen";
+import type { SportTurnier, Ablesung, Eintrag, Klimatag, Muelltermin, Tagestemp, Termin, Vorrat, Wetter, Zettel } from "../typen";
 import { isoDatum, plusTage, wocheVon } from "../logik/termine";
 
 const w = wocheVon(new Date()).map(isoDatum); // w[0] = Montag dieser Woche
@@ -105,3 +105,33 @@ export const beispielTemperaturen: Tagestemp[] = [...Array(97)].map((_, i) => {
   return { datum, mittel: Math.round((normal - 1 + Math.sin(i / 3) * 2.5) * 10) / 10, quelle: i > 89 ? "vorhersage" : "gemessen" };
 });
 beispielWetter.sonne = [0, 1, 2].map((k) => ({ datum: plusTage(h, k), auf: "07:58", unter: "16:27" }));
+
+// Darts-WM: Beispielspiele rund um heute (gestern Abend, heute Nachmittag/Abend, morgen)
+function beispielDartsWm(): SportTurnier {
+  const um = (tage: number, std: number, min: number) => { const d = new Date(); d.setDate(d.getDate() + tage); d.setHours(std, min, 0, 0); return d.toISOString(); };
+  const heute = isoDatum(new Date());
+  const p = (name: string, land: string, setzung?: number) => ({ name, land, setzung });
+  const spiele = [
+    // gestern Abend
+    { a: p("Joe Cullen", "ENG", 32), b: p("Tommy Morris", "ENG"), sa: 3, sb: 1, t: um(-1, 20, 0) },
+    { a: p("Max Hopp", "DE"), b: p("Greg Ritchie", "ENG"), sa: 3, sb: 2, t: um(-1, 20, 0) },
+    { a: p("Jeffrey de Graaf", "SE"), b: p("David Fidler", "ENG"), sa: 3, sb: 0, t: um(-1, 20, 0) },
+    // heute Nachmittag
+    { a: p("Scott Williams", "ENG"), b: p("Jeffrey de Zwaan", "NL"), sa: 2, sb: 3, t: um(0, 13, 30) },
+    { a: p("Mike De Decker", "BE"), b: p("Nitin Kumar", "IN"), sa: 3, sb: 0, t: um(0, 13, 30) },
+    { a: p("Damon Heta", "AU", 22), b: p("Anton Östlund", "SE"), sa: 3, sb: 1, t: um(0, 13, 30) },
+    // heute Abend
+    { a: p("Dave Chisnall", "ENG"), b: p("Lisa Ashton", "ENG"), sa: 1, sb: 1, live: true, t: um(0, 20, 0) },
+    { a: p("Chris Dobey", "ENG", 16), b: p("Cor Dekker", "NL"), t: um(0, 20, 0) },
+    { a: p("Luke Littler", "ENG", 1), b: p("Christian Kist", "NL"), t: um(0, 20, 0) },
+    // morgen
+    { a: p("Wessel Nijman", "NL", 11), b: p("Jamai van den Herik", "NL"), t: um(1, 13, 30) },
+    { a: p("Maik Kuivenhoven", "NL"), b: p("Adam Sevada", "US"), t: um(1, 20, 0) },
+  ];
+  return {
+    id: "darts-wm-2027", titel: "Darts-WM 2027", von: plusTage(heute, -3), bis: plusTage(heute, 20),
+    aktualisiert: new Date().toISOString(),
+    spiele: spiele.map((s, i) => ({ id: "b" + i, runde: 1, beginn: s.t, a: s.a, b: s.b, saetzeA: s.sa, saetzeB: s.sb, live: s.live })),
+  };
+}
+export const beispielTurniere: SportTurnier[] = [beispielDartsWm()];

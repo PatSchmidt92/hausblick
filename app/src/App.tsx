@@ -1,9 +1,11 @@
 import React from "react";
 import type { Session } from "@supabase/supabase-js";
 import { demoModus, supabase } from "./daten/supabase";
-import { useAbgleich, useEinkauf, useEinstellungen, useJetzt, useMuell, useOeltank, usePinnwand, useTemperaturen, useTermine, useVorraete, useWetter } from "./hooks/daten";
+import { useAbgleich, useEinkauf, useEinstellungen, useJetzt, useMuell, useOeltank, usePinnwand, useTemperaturen, useTermine, useTurnier, useVorraete, useWetter } from "./hooks/daten";
 import { auswerten } from "./logik/oel";
 import { MuellBand } from "./komponenten/Muell";
+import { DartsBand, DartsFenster } from "./komponenten/Darts";
+import { turnierAktiv } from "./logik/darts";
 import { Pinnwand } from "./komponenten/Pinnwand";
 import { Oeltank } from "./komponenten/Oeltank";
 import { Nachtbild, useNachtmodus } from "./komponenten/Nachtmodus";
@@ -36,7 +38,7 @@ function useIstHandy() {
 }
 
 type Reiter = "woche" | "pinnwand" | "einkauf" | "vorraete" | "heizung";
-type Fenster = "wetter" | "termin" | "vorraete" | "heizung" | "einstellungen" | "oel" | null;
+type Fenster = "wetter" | "termin" | "vorraete" | "heizung" | "einstellungen" | "oel" | "darts" | null;
 
 function Hauptseite() {
   const jetzt = useJetzt();
@@ -54,6 +56,8 @@ function Hauptseite() {
   const oel = useOeltank();
   const temperaturen = useTemperaturen();
   const oelStand = auswerten(oel.liste, einstellungen.tank, temperaturen);
+  const darts = useTurnier("darts-wm-2027");
+  const dartsAn = turnierAktiv(darts, jetzt);
   const nacht = useNachtmodus(jetzt, einstellungen.nacht, wetter?.sonne);
 
   const [reiter, setReiter] = React.useState<Reiter>("woche");
@@ -74,6 +78,7 @@ function Hauptseite() {
   const baender = (
     <>
       <MuellBand liste={muell.liste} jetzt={jetzt} onRaus={muell.rausgestellt} />
+      {darts && dartsAn && <DartsBand turnier={darts} jetzt={jetzt} onOeffnen={() => setFenster("darts")} />}
       {fehlerText && <div className="hinweis-band">{fehlerText === abgleich.fehler || fehlerText.startsWith("Keine Verbindung") ? fehlerText : "Verbindungsproblem: " + fehlerText}</div>}
     </>
   );
@@ -127,6 +132,7 @@ function Hauptseite() {
       {fenster === "einstellungen" && <Einstellungen titel={einstellungen.titel} ort={einstellungen.ort} onSpeichern={einstellungen.speichern} onSchliessen={zu}
         muell={muell.liste} onMuellImport={muell.importieren}
         nacht={einstellungen.nacht} sonne={wetter?.sonne} onNachtSpeichern={(z) => einstellungen.teilSpeichern({ nacht: z })} onNachtTesten={nacht.testen} />}
+      {fenster === "darts" && darts && <Dialog titel={darts.titel} unterzeile="Alexandra Palace, London" onSchliessen={zu}><DartsFenster turnier={darts} jetzt={jetzt} demo={demoModus} /></Dialog>}
       {fenster === "oel" && <Dialog titel="Öltank" onSchliessen={zu}>{oeltank}</Dialog>}
       {fenster === "vorraete" && (
         <Dialog titel="Unsere Vorräte" onSchliessen={zu}><Vorraete liste={vorraete.liste} aendern={vorraete.aendern} speichern={vorraete.speichern} loeschen={vorraete.loeschen} /></Dialog>
