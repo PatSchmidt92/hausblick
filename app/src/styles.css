@@ -488,7 +488,8 @@ body.tastatur-offen .login, body.tastatur-offen .leer { padding-bottom: var(--ta
 .darts-spieler.rechts { flex-direction: row-reverse; text-align: right; }
 .darts-spieler .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .darts-spieler .name small { color: var(--leise); font-weight: 700; }
-.darts-spieler .flagge { font-size: 1.2rem; }
+.flagge { flex: none; display: inline-block; vertical-align: -0.15em; border-radius: 2px; }
+.flagge-text { flex: none; font-size: 0.7rem; font-weight: 800; color: var(--leise); }
 .darts-spieler.sieger .name { font-weight: 800; }
 .darts-spieler.raus { opacity: 0.5; }
 .darts-spieler.offen .name { font-style: italic; color: var(--leise); font-weight: 600; }

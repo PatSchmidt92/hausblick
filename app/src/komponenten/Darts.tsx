@@ -2,7 +2,8 @@
 // und ein Fenster mit Spieltagen und Runden.
 import React from "react";
 import type { DartsSpiel, DartsSpieler, SportTurnier } from "../typen";
-import { RUNDEN, fertig, flagge, naechsterTag, sessionsAm, uhrzeit } from "../logik/darts";
+import { RUNDEN, fertig, naechsterTag, sessionsAm, uhrzeit } from "../logik/darts";
+import { Flagge } from "./Flagge";
 import { isoDatum, plusTage } from "../logik/termine";
 
 const nachname = (s: DartsSpieler) => (s.offen ? s.name : s.name.split(" ").slice(-1)[0]);
@@ -60,7 +61,7 @@ export function DartsBand(props: { turnier: SportTurnier; jetzt: Date; onOeffnen
     const finale = turnier.spiele.find((s) => s.runde === 7 && fertig(s));
     if (!finale) return null;
     const sieger = (finale.saetzeA ?? 0) > (finale.saetzeB ?? 0) ? finale.a : finale.b;
-    inhalt = <span><b>Weltmeister:</b> {flagge(sieger.land)} {sieger.name} 🏆</span>;
+    inhalt = <span><b>Weltmeister:</b> <Flagge land={sieger.land} /> {sieger.name} 🏆</span>;
   }
 
   return (
@@ -77,7 +78,7 @@ function Spieler(props: { s: DartsSpieler; gewonnen: boolean; verloren: boolean;
   const { s } = props;
   return (
     <span className={"darts-spieler" + (props.rechts ? " rechts" : "") + (props.gewonnen ? " sieger" : "") + (props.verloren ? " raus" : "") + (s.land === "DE" ? " deutsch" : "") + (s.offen ? " offen" : "")}>
-      <span className="flagge">{flagge(s.land)}</span>
+      <Flagge land={s.land} />
       <span className="name">{s.offen && s.name !== "offen" ? "Sieger " + s.name : s.name}{s.setzung && <small> ({s.setzung})</small>}</span>
     </span>
   );

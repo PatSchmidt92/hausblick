@@ -44,12 +44,3 @@ export function naechsterTag(t: SportTurnier, jetzt: Date): string | null {
 }
 
 export const uhrzeit = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-// Ländercode → Flagge. England, Schottland, Wales haben eigene Flaggen (ENG, SCO, WLS).
-const TEILFLAGGEN: Record<string, string> = { ENG: "gbeng", SCO: "gbsct", WLS: "gbwls" };
-export function flagge(land?: string) {
-  if (!land) return "";
-  const teil = TEILFLAGGEN[land];
-  if (teil) return "\u{1F3F4}" + [...teil].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join("") + "\u{E007F}";
-  if (land === "NIR") return "\u{1F1EC}\u{1F1E7}";
-  return /^[A-Z]{2}$/.test(land) ? String.fromCodePoint(...[...land].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : "";
-}
