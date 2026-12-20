@@ -35,13 +35,26 @@ export function useLiveTabelle<T>(tabelle: string, demoDaten: T[], sortierung?: 
       }
     }
 
+    // Realtime meldet jede geänderte Zeile einzeln. Schreibt der Hausserver
+    // 300 Termine auf einmal, kämen 300 Meldungen – und ohne Bremse würden wir
+    // 300-mal die ganze Tabelle laden. Deshalb sammeln wir kurz und laden
+    // danach nur einmal (kommen währenddessen weitere Meldungen, zählen sie mit).
+    let sammeln: ReturnType<typeof setTimeout> | undefined;
+    const gesammeltLaden = () => {
+      if (sammeln) return;
+      sammeln = setTimeout(() => {
+        sammeln = undefined;
+        laden();
+      }, 300);
+    };
+
     laden();
     // Realtime meldet Änderungen. War die Verbindung weg, haben wir vielleicht
     // etwas verpasst – deshalb nach jedem Wiederverbinden einmal komplett neu laden.
     let warVerbunden = false;
     const kanal = db
       .channel("live-" + tabelle + kanalName)
-      .on("postgres_changes", { event: "*", schema: "public", table: tabelle }, () => laden())
+      .on("postgres_changes", { event: "*", schema: "public", table: tabelle }, gesammeltLaden)
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
           if (warVerbunden) laden();
@@ -50,15 +63,18 @@ export function useLiveTabelle<T>(tabelle: string, demoDaten: T[], sortierung?: 
       });
 
     // Auch neu laden, wenn das Netz zurück ist, das Handy die App wieder zeigt,
-    // und sicherheitshalber alle 10 Minuten.
+    // und sicherheitshalber jede Stunde. (Früher alle 10 Minuten – das Flur-Display
+    // läuft rund um die Uhr, und jedes Nachladen aller Tabellen kostet Datenvolumen.
+    // Änderungen kommen ohnehin sofort über Realtime.)
     const sichtbar = () => document.visibilityState === "visible" && laden();
     window.addEventListener("online", laden);
     document.addEventListener("visibilitychange", sichtbar);
-    const regelmaessig = setInterval(laden, 10 * 60_000);
+    const regelmaessig = setInterval(laden, 60 * 60_000);
 
     return () => {
       aktiv = false;
       clearTimeout(neuerVersuch);
+      clearTimeout(sammeln);
       clearInterval(regelmaessig);
       window.removeEventListener("online", laden);
       document.removeEventListener("visibilitychange", sichtbar);

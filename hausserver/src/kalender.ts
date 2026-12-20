@@ -43,6 +43,9 @@ type Zeile = {
 // sich zwei Durchläufe beim Löschen und Neuschreiben der Tabelle in die Quere kommen.
 // Rückgabe: null = alles gut, sonst die Fehlermeldung.
 let warteschlange: Promise<string | null> = Promise.resolve(null);
+// Was zuletzt nach Supabase geschrieben wurde (uid → Zeile als JSON).
+// null = unbekannt (z. B. nach dem Start) → beim nächsten Abgleich komplett ersetzen.
+let letzterStand: Map<string, string> | null = null;
 export function kalenderAbgleichen(): Promise<string | null> {
   warteschlange = warteschlange.then(abgleichen, abgleichen);
   return warteschlange;
@@ -78,18 +81,43 @@ async function abgleichen(): Promise<string | null> {
     }
     // Doppelte UIDs vermeiden (kann bei verschobenen Einzelterminen vorkommen)
     const eindeutig = [...new Map(zeilen.map((z) => [z.uid, z])).values()];
-    const geloescht = await db.from("termine").delete().neq("uid", "");
-    if (geloescht.error) throw new Error("Supabase (löschen): " + geloescht.error.message);
-    // In Paketen zu 500 speichern – ein Jahr mit Serien kann einige hundert Zeilen haben
-    for (let i = 0; i < eindeutig.length; i += 500) {
-      const neu = await db.from("termine").insert(eindeutig.slice(i, i + 500));
-      if (neu.error) throw new Error("Supabase (speichern): " + neu.error.message);
+    const neuerStand = new Map(eindeutig.map((z) => [z.uid, JSON.stringify(z)]));
+
+    if (!letzterStand) {
+      // Erster Abgleich nach dem Start: Tabelle einmal komplett ersetzen
+      const geloescht = await db.from("termine").delete().neq("uid", "");
+      if (geloescht.error) throw new Error("Supabase (löschen): " + geloescht.error.message);
+      // In Paketen zu 500 speichern – ein Jahr mit Serien kann einige hundert Zeilen haben
+      for (let i = 0; i < eindeutig.length; i += 500) {
+        const neu = await db.from("termine").insert(eindeutig.slice(i, i + 500));
+        if (neu.error) throw new Error("Supabase (speichern): " + neu.error.message);
+      }
+      const tage = [...new Set(eindeutig.map((z) => z.datum))].sort();
+      log(`Kalender: ${eindeutig.length} Termine übernommen${tage.length ? ` (${tage[0]} bis ${tage[tage.length - 1]})` : ""}`);
+    } else {
+      // Danach nur noch schreiben, was sich wirklich geändert hat. Jede geschriebene
+      // Zeile löst auf jedem Gerät eine Realtime-Meldung aus – alles neu zu schreiben
+      // hat das Datenvolumen bei Supabase gesprengt.
+      const vorher = letzterStand;
+      const weg = [...vorher.keys()].filter((uid) => !neuerStand.has(uid));
+      const geaendert = eindeutig.filter((z) => vorher.get(z.uid) !== neuerStand.get(z.uid));
+      if (!weg.length && !geaendert.length) return null; // nichts Neues
+      // Löschen in kleinen Paketen – die UIDs landen in der Adresse der Anfrage
+      for (let i = 0; i < weg.length; i += 100) {
+        const r = await db.from("termine").delete().in("uid", weg.slice(i, i + 100));
+        if (r.error) throw new Error("Supabase (löschen): " + r.error.message);
+      }
+      for (let i = 0; i < geaendert.length; i += 500) {
+        const r = await db.from("termine").upsert(geaendert.slice(i, i + 500), { onConflict: "uid" });
+        if (r.error) throw new Error("Supabase (speichern): " + r.error.message);
+      }
+      log(`Kalender: ${geaendert.length} neu/geändert, ${weg.length} entfernt`);
     }
-    const tage = [...new Set(eindeutig.map((z) => z.datum))].sort();
-    log(`Kalender: ${eindeutig.length} Termine übernommen${tage.length ? ` (${tage[0]} bis ${tage[tage.length - 1]})` : ""}`);
+    letzterStand = neuerStand;
     return null;
   } catch (e) {
     client = null; // beim nächsten Mal neu verbinden
+    letzterStand = null; // Stand in Supabase unklar → nächstes Mal komplett ersetzen
     log("Kalender-Fehler:", (e as Error).message);
     return (e as Error).message;
   }
