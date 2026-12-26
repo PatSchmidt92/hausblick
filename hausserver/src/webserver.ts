@@ -39,7 +39,9 @@ function dateiSenden(req: IncomingMessage, res: ServerResponse) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     return res.end("App noch nicht gebaut: im Ordner app einmal „npm run build“ ausführen.");
   }
-  res.writeHead(200, { "Content-Type": TYPEN[path.extname(datei)] || "application/octet-stream" });
+  // index.html und Service Worker nie zwischenspeichern, sonst kommt ein Update erst spät an
+  const immerFrisch = /(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$/.test(datei);
+  res.writeHead(200, { "Content-Type": TYPEN[path.extname(datei)] || "application/octet-stream", ...(immerFrisch ? { "Cache-Control": "no-cache" } : {}) });
   fs.createReadStream(datei).pipe(res);
 }
 
